@@ -1,13 +1,22 @@
 import { Link, Navigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useMyProfile } from "@/entities/profile";
-import { ProfileImageSlider } from "@/features/edit-profile-images";
+import {
+  ProfileImageSlider,
+  useUploadProfileImage,
+} from "@/features/edit-profile-images";
+import { usePreviewUrl } from "@/shared/lib/use-preview-url";
 import { Button } from "@/shared/ui/button";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
 
-// プロフィール編集。今は写真の欄だけ
+// プロフィール編集。今は写真の欄だけ（追加すると、すぐアップロードする）
 export function MyprofileEditPage() {
   const { data: profile, error, isPending } = useMyProfile();
+  const upload = useUploadProfileImage();
+  // 楽観的UI。送っている最中のファイル（upload.variables）を、届く前から見せる
+  const previewUrl = usePreviewUrl(
+    upload.isPending ? upload.variables : undefined,
+  );
   if (isPending) return <LoadingScreen />;
   if (error) throw error;
   if (profile === null) return <Navigate to="/signup/profile" />;
@@ -27,7 +36,15 @@ export function MyprofileEditPage() {
           プロフィール写真
         </h2>
         <div className="mt-3">
-          <ProfileImageSlider images={profile.images} />
+          <ProfileImageSlider
+            images={profile.images}
+            onAdd={(file) => upload.mutate(file)}
+            isUploading={upload.isPending}
+            previewUrl={previewUrl}
+          />
+          {upload.error && (
+            <p className="mt-2 text-sm text-error">{upload.error.message}</p>
+          )}
         </div>
       </section>
     </main>
