@@ -15,6 +15,11 @@ const FormSchema = z.object({
   file: z.file().openapi({ type: "string", format: "binary" }),
 });
 
+// 201 のスキーマ：行に、表示用の url を足す
+const ResponseSchema = createSelectSchema(profileImage).extend({
+  url: z.string(),
+});
+
 // POST /api/myprofile/images の定義
 const route = createRoute({
   method: "post",
@@ -29,7 +34,7 @@ const route = createRoute({
     201: {
       description: "画像を追加した",
       content: {
-        "application/json": { schema: createSelectSchema(profileImage) },
+        "application/json": { schema: ResponseSchema },
       },
     },
     400: { description: "ファイルがない、または空" },
@@ -123,7 +128,10 @@ export function uploadMyProfileImageRoute() {
           await c.env.STORAGE.delete(key);
           return c.json({ error: "画像は6枚までです" }, 409);
         }
-        return c.json(created, 201);
+        return c.json(
+          { ...created, url: `${c.env.IMAGE_BASE_URL}/${created.imageKey}` },
+          201,
+        );
       } catch (err) {
         // DB に残せなかったファイルは R2 から消す
         await c.env.STORAGE.delete(key);

@@ -15,6 +15,8 @@ export interface WorkerEnv {
   EMAIL: EmailSendBinding;
   /** 画像などのファイル置き場（R2）。 */
   STORAGE: R2Bucket;
+  /** 画像を配信するベース URL（本番は R2 の独自ドメイン）。 */
+  IMAGE_BASE_URL: string;
   /** ローカルの SMTP（Mailpit）のホスト。 */
   SMTP_HOST?: string;
   /** ローカルの SMTP（Mailpit）のポート。 */

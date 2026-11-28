@@ -33,9 +33,14 @@ beforeEach(async () => {
     name: "テストユーザー",
     email: `test-${userId}@test.example.com`,
   });
-  client = testClient(created.app, { STORAGE: r2 }, undefined, {
-    headers: authHeaders(userId),
-  });
+  client = testClient(
+    created.app,
+    { STORAGE: r2, IMAGE_BASE_URL: "https://img.test" },
+    undefined,
+    {
+      headers: authHeaders(userId),
+    },
+  );
 });
 
 // 自分のプロフィールを作って id を返す
@@ -66,6 +71,7 @@ describe("POST /api/myprofile/images", () => {
 
     const body = await res.json();
     expect(body.sortOrder).toBe(0);
+    expect(body.url).toBe(`https://img.test/${body.imageKey}`);
     expect(r2.store.get(body.imageKey)?.contentType).toBe("image/png");
 
     const rows = await db
