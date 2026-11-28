@@ -27,7 +27,7 @@ const consoleMethod: Record<Level, "debug" | "info" | "warn" | "error"> = {
   fatal: "error",
 };
 
-// Error はそのままだと JSON にならないので、name / message / stack に分ける
+// Error はそのままだと JSON にならないので、name / message / cause に分ける（stack は Sentry の Issues で見る）
 const serialize = (value: unknown): SerializedPayloadValue => {
   if (value === null || value === undefined) return null;
   if (
@@ -41,7 +41,8 @@ const serialize = (value: unknown): SerializedPayloadValue => {
     return {
       name: value.name,
       message: value.message,
-      ...(value.stack ? { stack: value.stack } : {}),
+      // 包まれた元のエラー（DrizzleQueryError の中の libsql のエラーなど）も書き出す
+      ...(value.cause !== undefined ? { cause: serialize(value.cause) } : {}),
     };
   }
   if (Array.isArray(value)) return value.map(serialize);
@@ -72,7 +73,8 @@ const findFirstError = (payload: Payload | undefined): Error | undefined =>
 const log = (level: Level, message: string, rawPayload?: Payload): void => {
   const payload = serializePayload(rawPayload);
 
-  console[consoleMethod[level]]({ message, payload });
+  // 文字列にして出す（オブジェクトのままだと、深い所が [Object] と省略される）
+  console[consoleMethod[level]](JSON.stringify({ message, payload }));
   Sentry.logger[level](message, payload);
 
   if (level === "error" || level === "fatal") {
