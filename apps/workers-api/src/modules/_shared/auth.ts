@@ -23,6 +23,14 @@ export function createAuth({ config, db, emailConfig }: AuthDeps) {
       provider: "sqlite",
       schema: schema,
     }),
+    session: {
+      // 最後に使ってから30日はログインしたままにする
+      expiresIn: 60 * 60 * 24 * 30,
+      // 期限の延長（DB への書き込み）は、1日たった session だけにする
+      updateAge: 60 * 60 * 24,
+      // 5分間は Cookie の情報だけで確認し、毎回 DB を読まないようにする
+      cookieCache: { enabled: true, maxAge: 60 * 5 },
+    },
     baseURL: config.betterAuthUrl,
     secret: config.betterAuthSecret,
     trustedOrigins: [
