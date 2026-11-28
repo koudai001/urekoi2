@@ -27,6 +27,11 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
+  // ルートの staticData に書ける値
+  interface StaticDataRouteOption {
+    // true のルートでは、_app のボトムバーを出さない
+    hideBottomBar?: boolean;
+  }
 }
 
 const rootElement = document.getElementById("root");
