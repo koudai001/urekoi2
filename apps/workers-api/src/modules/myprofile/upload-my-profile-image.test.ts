@@ -127,6 +127,32 @@ describe("POST /api/myprofile/images", () => {
     expect(r2.store.size).toBe(0);
   });
 
+  it("5枚のときに2枚同時に送っても、追加されるのは1枚だけ", async () => {
+    const profileId = await createMyProfile();
+    await db.insert(profileImage).values(
+      [0, 1, 2, 3, 4].map((i) => ({
+        profileId,
+        imageKey: `key-${i}`,
+        sortOrder: i,
+      })),
+    );
+
+    const responses = await Promise.all([
+      client.api.myprofile.images.$post({ form: { file: pngFile() } }),
+      client.api.myprofile.images.$post({ form: { file: pngFile() } }),
+    ]);
+
+    // どちらが先に処理されるかは毎回違うので、並べ替えてから比べる
+    expect(responses.map((res) => res.status).sort()).toEqual([201, 409]);
+    const rows = await db
+      .select()
+      .from(profileImage)
+      .where(eq(profileImage.profileId, profileId));
+    expect(rows).toHaveLength(6);
+    // 断られた方のファイルは R2 から消えている
+    expect(r2.store.size).toBe(1);
+  });
+
   it("途中の番号が抜けていても、sortOrder は最後の次になる", async () => {
     const profileId = await createMyProfile();
     await db.insert(profileImage).values([

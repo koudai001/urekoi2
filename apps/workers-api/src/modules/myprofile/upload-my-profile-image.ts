@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
-import { eq, sql } from "drizzle-orm";
+import { count, eq, max } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import { profile, profileImage } from "../../db/schema";
 import { ErrorCodes, errorBody } from "../_shared/errors";
@@ -123,33 +123,41 @@ export function uploadMyProfileImageRoute() {
       await putObject(c.env.STORAGE, key, bytes, detected.type);
 
       try {
-        // 数えると追加を1つの SQL にし、同時に送られても上限を超えないようにする
-        const [created] = await db
-          .insert(profileImage)
-          .select(
-            db
+        // 数えてから追加するまでを1つの transaction にし、同時に送られても上限を超えないようにする
+        const result = await db.transaction(
+          async (tx) => {
+            const [current] = await tx
               .select({
-                profileId: sql<number>`${myProfile.id}`.as("profile_id"),
-                imageKey: sql<string>`${key}`.as("image_key"),
-                sortOrder:
-                  sql<number>`coalesce(max(${profileImage.sortOrder}), -1) + 1`.as(
-                    "sort_order",
-                  ),
+                total: count(),
+                maxSortOrder: max(profileImage.sortOrder),
               })
               .from(profileImage)
-              .where(eq(profileImage.profileId, myProfile.id))
-              .having(sql`count(*) < ${MAX_IMAGES}`),
-          )
-          .returning();
-        if (created === undefined) {
+              .where(eq(profileImage.profileId, myProfile.id));
+            if ((current?.total ?? 0) >= MAX_IMAGES) {
+              return { kind: "limit" } as const;
+            }
+            const [created] = await tx
+              .insert(profileImage)
+              .values({
+                profileId: myProfile.id,
+                imageKey: key,
+                sortOrder: (current?.maxSortOrder ?? -1) + 1,
+              })
+              .returning();
+            return { kind: "created", image: created } as const;
+          },
+          { behavior: "immediate" },
+        );
+        if (result.kind === "limit") {
           await c.env.STORAGE.delete(key);
           return c.json(
             errorBody(ErrorCodes.conflict, "写真は6枚までです"),
             409,
           );
         }
+        const { image } = result;
         return c.json(
-          { ...created, url: imageUrl(c.env.IMAGE_BASE_URL, created.imageKey) },
+          { ...image, url: imageUrl(c.env.IMAGE_BASE_URL, image.imageKey) },
           201,
         );
       } catch (err) {
