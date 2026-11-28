@@ -1,11 +1,12 @@
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
 import { eq, sql } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import { profile, profileImage } from "../../db/schema";
-import type { AuthedEnv } from "../_shared/context";
+import { ErrorCodes, errorBody } from "../_shared/errors";
+import { createApiApp, jsonError } from "../_shared/openapi";
 import { putObject } from "../_shared/storage";
-import { storageKeys } from "../_shared/storage-keys";
+import { imageUrl, storageKeys } from "../_shared/storage-keys";
 
 const MAX_IMAGES = 6;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -37,12 +38,12 @@ const route = createRoute({
         "application/json": { schema: ResponseSchema },
       },
     },
-    400: { description: "ファイルがない、または空" },
-    404: { description: "プロフィールがまだない" },
-    409: { description: "画像が上限の6枚に達している" },
-    413: { description: "ファイルが5MBを超えている" },
-    415: { description: "jpeg / png / webp 以外の形式" },
-    500: { description: "内部エラー" },
+    400: jsonError("ファイルがない、または空"),
+    404: jsonError("プロフィールがまだない"),
+    409: jsonError("画像が上限の6枚に達している"),
+    413: jsonError("ファイルが5MBを超えている"),
+    415: jsonError("jpeg / png / webp 以外の形式"),
+    500: jsonError("内部エラー"),
   },
 });
 
@@ -65,19 +66,32 @@ function detectImageType(bytes: Uint8Array) {
 }
 
 export function uploadMyProfileImageRoute() {
-  return new OpenAPIHono<AuthedEnv>().openapi(route, async (c) => {
+  return createApiApp().openapi(route, async (c) => {
     const db = c.var.db;
     const userId = c.get("userId");
     const { file } = c.req.valid("form");
 
-    if (file.size === 0) return c.json({ error: "ファイルが空です" }, 400);
+    if (file.size === 0)
+      return c.json(
+        errorBody(ErrorCodes.validationError, "写真を選んでください"),
+        400,
+      );
     if (file.size > MAX_IMAGE_BYTES) {
-      return c.json({ error: "画像は5MBまでです" }, 413);
+      return c.json(
+        errorBody(ErrorCodes.payloadTooLarge, "写真は5MBまでです"),
+        413,
+      );
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const detected = detectImageType(bytes);
     if (detected === undefined) {
-      return c.json({ error: "jpeg / png / webp のみ対応しています" }, 415);
+      return c.json(
+        errorBody(
+          ErrorCodes.unsupportedMediaType,
+          "jpeg・png・webp の写真を選んでください",
+        ),
+        415,
+      );
     }
 
     try {
@@ -87,7 +101,10 @@ export function uploadMyProfileImageRoute() {
         .where(eq(profile.userId, userId))
         .limit(1);
       if (myProfile === undefined) {
-        return c.json({ error: "プロフィールがありません" }, 404);
+        return c.json(
+          errorBody(ErrorCodes.notFound, "先にプロフィールを作成してください"),
+          404,
+        );
       }
 
       const images = await db
@@ -95,7 +112,7 @@ export function uploadMyProfileImageRoute() {
         .from(profileImage)
         .where(eq(profileImage.profileId, myProfile.id));
       if (images.length >= MAX_IMAGES) {
-        return c.json({ error: "画像は6枚までです" }, 409);
+        return c.json(errorBody(ErrorCodes.conflict, "写真は6枚までです"), 409);
       }
 
       const key = storageKeys.profileImage({
@@ -126,10 +143,13 @@ export function uploadMyProfileImageRoute() {
           .returning();
         if (created === undefined) {
           await c.env.STORAGE.delete(key);
-          return c.json({ error: "画像は6枚までです" }, 409);
+          return c.json(
+            errorBody(ErrorCodes.conflict, "写真は6枚までです"),
+            409,
+          );
         }
         return c.json(
-          { ...created, url: `${c.env.IMAGE_BASE_URL}/${created.imageKey}` },
+          { ...created, url: imageUrl(c.env.IMAGE_BASE_URL, created.imageKey) },
           201,
         );
       } catch (err) {
@@ -139,7 +159,13 @@ export function uploadMyProfileImageRoute() {
       }
     } catch (err) {
       logger.error("プロフィール画像の追加に失敗", { error: err, userId });
-      return c.json({ error: "internal server error" }, 500);
+      return c.json(
+        errorBody(
+          ErrorCodes.internalError,
+          "写真を追加できませんでした。時間をおいてもう一度お試しください",
+        ),
+        500,
+      );
     }
   });
 }

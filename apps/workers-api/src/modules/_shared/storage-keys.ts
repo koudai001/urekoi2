@@ -4,3 +4,6 @@ export const storageKeys = {
   profileImage: (args: { profileId: number; imageId: string; ext: string }) =>
     `profiles/${args.profileId}/images/${args.imageId}.${args.ext}`,
 };
+
+// 配信用の URL（本番は https://img.urekoi.com/<key>）
+export const imageUrl = (baseUrl: string, key: string) => `${baseUrl}/${key}`;

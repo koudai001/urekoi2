@@ -86,6 +86,9 @@ describe("POST /api/myprofile/images", () => {
     const file = new File(["hello"], "a.png", { type: "image/png" });
     const res = await client.api.myprofile.images.$post({ form: { file } });
     expect(res.status).toBe(415);
+    expect(await res.json()).toMatchObject({
+      error: { code: "unsupported_media_type" },
+    });
     expect(r2.store.size).toBe(0);
   });
 
@@ -94,6 +97,9 @@ describe("POST /api/myprofile/images", () => {
     const file = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "a.png");
     const res = await client.api.myprofile.images.$post({ form: { file } });
     expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({
+      error: { code: "payload_too_large" },
+    });
   });
 
   it("プロフィールがない → 404", async () => {
@@ -101,6 +107,7 @@ describe("POST /api/myprofile/images", () => {
       form: { file: pngFile() },
     });
     expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("既に6枚ある → 409、R2 に保存しない", async () => {
@@ -116,6 +123,7 @@ describe("POST /api/myprofile/images", () => {
       form: { file: pngFile() },
     });
     expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: { code: "conflict" } });
     expect(r2.store.size).toBe(0);
   });
 
