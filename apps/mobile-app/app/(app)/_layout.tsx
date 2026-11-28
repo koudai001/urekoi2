@@ -32,6 +32,7 @@ export default function AppLayout() {
         name="myprofile"
         options={{
           title: "マイページ",
+          headerShown: true,
           tabBarIcon: ({ color, size }) => (
             <UserRound color={color} size={size} />
           ),
