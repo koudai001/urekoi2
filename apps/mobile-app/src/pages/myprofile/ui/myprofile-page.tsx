@@ -1,7 +1,7 @@
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
 import * as myprofileLabel from "@urekoi/core/labels/myprofile";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import {
   ChevronRight,
   CircleHelp,
@@ -96,7 +96,11 @@ export function MyprofilePage() {
               {getPrefectureName(profile.prefectureCode)}
             </AppText>
           </View>
-          <Button size="sm" className="h-8 rounded-full px-3">
+          <Button
+            size="sm"
+            className="h-8 rounded-full px-3"
+            onPress={() => router.push("/myprofile-edit")}
+          >
             <Icon as={Pencil} className="size-3.5 text-primary-foreground" />
             <Text className="text-sm">編集</Text>
           </Button>
