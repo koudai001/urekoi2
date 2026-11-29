@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { Heart, MessageCircle, Search, UserRound } from "lucide-react-native";
 
 // 探す・いいね・メッセージ・マイページ共通のレイアウト。下部にタブを表示する
-export default function AppLayout() {
+export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }}>
       <Tabs.Screen
