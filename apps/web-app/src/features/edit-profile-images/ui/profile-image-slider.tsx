@@ -1,22 +1,25 @@
 import { Plus } from "lucide-react";
-import { Spinner } from "@/shared/ui/spinner";
+import { DeleteImageButton } from "./delete-image-button";
 
 const MAX_IMAGES = 6;
 
-// 写真を横に並べ、最後に追加の枠を置く。1枚目に「メイン」のバッジ
+// 写真を横に並べ、残りは追加の枠で6つまで埋める。1枚目に「メイン」のバッジ
 export function ProfileImageSlider({
   images,
   onAdd,
+  onDelete,
   isUploading = false,
   previewUrl,
 }: {
   images: { id: number; url: string }[];
   onAdd?: (file: File) => void;
+  onDelete?: (id: number) => void;
   isUploading?: boolean;
-  // 送っている最中の写真。届く前から並べて見せる
+  // 送っている最中の写真。届く前から、くもりガラスで並べて見せる
   previewUrl?: string;
 }) {
   const count = images.length + (previewUrl ? 1 : 0);
+  const emptyCount = Math.max(0, MAX_IMAGES - count);
 
   return (
     <div className="flex gap-3 overflow-x-auto pb-2">
@@ -31,23 +34,26 @@ export function ProfileImageSlider({
               メイン
             </span>
           )}
+          {i > 0 && <DeleteImageButton onDelete={() => onDelete?.(image.id)} />}
         </div>
       ))}
       {previewUrl && (
         <div className="relative size-36 shrink-0 overflow-hidden rounded-2xl">
+          {/* ぼかすと端が透けるので、少し拡大して隠す */}
           <img
             src={previewUrl}
             alt=""
-            className="size-full object-cover opacity-50"
+            className="size-full scale-110 object-cover blur-md"
           />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Spinner />
-          </div>
+          <div className="absolute inset-0 bg-white/30 backdrop-blur-sm" />
         </div>
       )}
-      {count < MAX_IMAGES && (
-        // label で囲むと、枠のどこを押してもファイル選択が開く
-        <label className="flex size-36 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed text-muted-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50">
+      {Array.from({ length: emptyCount }, (_, i) => (
+        // どの枠を押しても、写真は最後に追加される
+        <label
+          key={i}
+          className="relative flex size-36 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed text-muted-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50"
+        >
           <Plus className="size-8" />
           <input
             type="file"
@@ -63,7 +69,7 @@ export function ProfileImageSlider({
             }}
           />
         </label>
-      )}
+      ))}
     </div>
   );
 }

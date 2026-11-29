@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { useMyProfile } from "@/entities/profile";
 import {
   ProfileImageSlider,
+  useDeleteProfileImage,
   useUploadProfileImage,
 } from "@/features/edit-profile-images";
 import { usePreviewUrl } from "@/shared/lib/use-preview-url";
@@ -13,6 +14,7 @@ import { LoadingScreen } from "@/shared/ui/loading-screen";
 export function MyprofileEditPage() {
   const { data: profile, error, isPending } = useMyProfile();
   const upload = useUploadProfileImage();
+  const remove = useDeleteProfileImage();
   // 楽観的UI。送っている最中のファイル（upload.variables）を、届く前から見せる
   const previewUrl = usePreviewUrl(
     upload.isPending ? upload.variables : undefined,
@@ -39,11 +41,15 @@ export function MyprofileEditPage() {
           <ProfileImageSlider
             images={profile.images}
             onAdd={(file) => upload.mutate(file)}
+            onDelete={(id) => remove.mutate(id)}
             isUploading={upload.isPending}
             previewUrl={previewUrl}
           />
-          {upload.error && (
-            <p className="mt-2 text-sm text-error">{upload.error.message}</p>
+          {/* 追加か削除のどちらかで失敗したら、その message を出す */}
+          {(upload.error ?? remove.error) && (
+            <p className="mt-2 text-sm text-error">
+              {(upload.error ?? remove.error)?.message}
+            </p>
           )}
         </div>
       </section>

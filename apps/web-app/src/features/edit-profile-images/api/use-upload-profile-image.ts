@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { apiClient } from "@/shared/api/api-client";
 import { throwApiError } from "@/shared/api/api-error";
 import { queryKeys } from "@/shared/api/query-keys";
@@ -20,8 +21,10 @@ export function useUploadProfileImage() {
       await preloadImage(image.url);
       return image;
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.myprofile }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.myprofile });
+      toast.success("写真を追加しました");
+    },
   });
 }
 
