@@ -32,8 +32,8 @@ export async function createTestDb(
   const dbPath = join(dir, "test.db");
 
   try {
-    // PRAGMA を確実に効かせるため接続を1本に固定する
-    const client = createClient({ url: `file:${dbPath}`, concurrency: 1 });
+    // 同時の transaction が別々の接続を使えるよう、接続の数は固定しない（本番に近いロックの取り合いを見るため）
+    const client = createClient({ url: `file:${dbPath}` });
     try {
       await client.execute("PRAGMA foreign_keys = ON;");
       // 最大5秒、ロックが空くのを待つ
