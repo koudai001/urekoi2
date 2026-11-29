@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import type { AuthedEnv } from "../_shared/context";
 import { requireAuth } from "../_shared/require-auth";
 import { createMyProfileRoute } from "./create-my-profile";
+import { deleteMyProfileImageRoute } from "./delete-my-profile-image";
 import { getMyProfileRoute } from "./get-my-profile";
 import { uploadMyProfileImageRoute } from "./upload-my-profile-image";
 
@@ -11,5 +12,6 @@ export function myprofileRoutes() {
     .use(requireAuth)
     .route("/", getMyProfileRoute())
     .route("/", createMyProfileRoute())
-    .route("/images", uploadMyProfileImageRoute());
+    .route("/images", uploadMyProfileImageRoute())
+    .route("/images", deleteMyProfileImageRoute());
 }
