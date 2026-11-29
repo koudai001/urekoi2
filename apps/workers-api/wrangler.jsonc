@@ -5,13 +5,18 @@
   // nodemailer（ローカルの Mailpit への送信）が Node の net / tls などを使うため
   "compatibility_flags": ["nodejs_compat"],
   "send_email": [{ "name": "EMAIL" }],
+  // 画像などのファイル置き場（R2）。ローカルの wrangler dev でも本物のバケットを使う
+  "r2_buckets": [
+    { "binding": "STORAGE", "bucket_name": "urekoi-prod", "remote": true }
+  ],
   "routes": [{ "pattern": "api.urekoi.com", "custom_domain": true }],
   // 本番用の環境変数（シークレットは wrangler secret で設定する）
   "vars": {
     "WEB_URL": "https://urekoi.com",
     "BETTER_AUTH_URL": "https://api.urekoi.com",
     "EMAIL_PROVIDER": "cloudflare",
-    "EMAIL_FROM": "熟恋 <no-reply@urekoi.com>"
+    "EMAIL_FROM": "熟恋 <no-reply@urekoi.com>",
+    "IMAGE_BASE_URL": "https://img.urekoi.com"
   },
   "observability": {
     "enabled": true

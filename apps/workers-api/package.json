@@ -9,6 +9,7 @@
     "lint:fix": "biome check --write src",
     "deploy": "wrangler deploy",
     "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:push:test": "drizzle-kit push --config drizzle.test.config.ts",
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.2.8",
+    "@cloudflare/workers-types": "^5.20261121.1",
     "drizzle-kit": "1.0.0-rc.4",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",

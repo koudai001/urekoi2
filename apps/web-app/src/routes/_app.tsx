@@ -1,16 +1,25 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatches } from "@tanstack/react-router";
 import { requireProfiledSession } from "../app/route-auth";
 import { BottomBar } from "../widgets/bottom-bar";
 
 // 探す・いいね・メッセージ・マイページ共通のレイアウト。下部にタブナビゲーションを表示する
 export const Route = createFileRoute("/_app")({
   beforeLoad: ({ context }) => requireProfiledSession(context.queryClient),
-  component: () => (
+  component: AppLayout,
+});
+
+function AppLayout() {
+  // 今開いているルートのどれかが hideBottomBar なら、ボトムバーを出さない
+  const hideBottomBar = useMatches({
+    select: (matches) => matches.some((m) => m.staticData.hideBottomBar),
+  });
+
+  return (
     <div className="flex h-svh flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </div>
-      <BottomBar />
+      {!hideBottomBar && <BottomBar />}
     </div>
-  ),
-});
+  );
+}

@@ -88,6 +88,7 @@ describe("GET /api/profiles/{id}", () => {
       param: { id: "99999" },
     });
     expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("数値でない id → 400", async () => {
@@ -95,5 +96,8 @@ describe("GET /api/profiles/{id}", () => {
       param: { id: "abc" },
     });
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      error: { code: "validation_error" },
+    });
   });
 });

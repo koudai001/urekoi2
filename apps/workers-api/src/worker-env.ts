@@ -1,3 +1,4 @@
+import type { R2Bucket } from "@cloudflare/workers-types";
 import type { EmailSendBinding } from "@urekoi/email";
 
 /** Cloudflare Workers の env（wrangler.jsonc の vars と secret）。 */
@@ -12,6 +13,10 @@ export interface WorkerEnv {
   EMAIL_FROM: string;
   /** Cloudflare Email の送信 binding。 */
   EMAIL: EmailSendBinding;
+  /** 画像などのファイル置き場（R2）。 */
+  STORAGE: R2Bucket;
+  /** 画像を配信するベース URL（本番は R2 の独自ドメイン）。 */
+  IMAGE_BASE_URL: string;
   /** ローカルの SMTP（Mailpit）のホスト。 */
   SMTP_HOST?: string;
   /** ローカルの SMTP（Mailpit）のポート。 */
