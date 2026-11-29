@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { profile, profileImage } from "../../db/schema";
 import { ErrorCodes, errorBody } from "../_shared/errors";
 import { createApiApp, jsonError } from "../_shared/openapi";
@@ -60,16 +60,16 @@ export function deleteMyProfileImageRoute() {
           if (images[0]?.id === id) return { kind: "main" } as const;
 
           await tx.delete(profileImage).where(eq(profileImage.id, id));
-          // 残りの写真を 0 から連番に振り直す
-          const rest = images.filter((image) => image.id !== id);
-          for (const [i, image] of rest.entries()) {
-            if (image.sortOrder !== i) {
-              await tx
-                .update(profileImage)
-                .set({ sortOrder: i })
-                .where(eq(profileImage.id, image.id));
-            }
-          }
+          // 消した写真より後ろの写真を、まとめて1つ前にずらす（1回の SQL）
+          await tx
+            .update(profileImage)
+            .set({ sortOrder: sql`${profileImage.sortOrder} - 1` })
+            .where(
+              and(
+                eq(profileImage.profileId, myProfile.id),
+                gt(profileImage.sortOrder, target.sortOrder),
+              ),
+            );
           return { kind: "deleted", imageKey: target.imageKey } as const;
         },
         { behavior: "immediate" },

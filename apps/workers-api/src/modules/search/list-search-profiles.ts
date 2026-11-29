@@ -1,9 +1,10 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
-import { and, desc, eq, lt, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, lt, ne, notExists, or, type SQL } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
-import { profile } from "../../db/schema";
+import { like, profile } from "../../db/schema";
 import type { AuthedEnv } from "../_shared/context";
+import { imageUrl } from "../_shared/storage-keys";
 
 // 1 回に返す件数（既定と上限）
 const DEFAULT_LIMIT = 20;
@@ -17,11 +18,16 @@ const QuerySchema = z.object({
 
 // レスポンスの形。続きがなければ nextCursor は null
 const ResponseSchema = z.object({
-  profiles: z.array(createSelectSchema(profile)),
+  profiles: z.array(
+    // 写真の一覧（先頭がメイン）を足す
+    createSelectSchema(profile).extend({
+      images: z.array(
+        z.object({ id: z.number(), url: z.string(), sortOrder: z.number() }),
+      ),
+    }),
+  ),
   nextCursor: z.string().nullable(),
 });
-
-type ProfileRow = typeof profile.$inferSelect;
 
 // 前ページ最終行の createdAt + id（新しい順で辿るので「これより前」を取る）
 type SearchCursor = {
@@ -67,34 +73,56 @@ export function listSearchProfilesRoute() {
     const query = c.req.valid("query");
     const limit = query.limit ?? DEFAULT_LIMIT;
 
-    // 自分のプロフィールは除く
-    const conditions: SQL[] = [ne(profile.userId, userId)];
-
-    // カーソルがあれば、前ページの最後より古いものだけにする（createdAt が同じなら id で比べる）
-    if (query.cursor !== undefined) {
-      const cursor = decodeCursor(query.cursor);
-      if (cursor === undefined) {
-        return c.json({ error: "cursor が不正です" }, 400);
-      }
-      // WHERE created_at < :createdAt OR (created_at = :createdAt AND id < :id)
-      const cursorCond = or(
-        lt(profile.createdAt, cursor.createdAt),
-        and(eq(profile.createdAt, cursor.createdAt), lt(profile.id, cursor.id)),
-      );
-      if (cursorCond !== undefined) conditions.push(cursorCond);
+    // カーソルがあれば、前ページの最後より古いものだけにする（壊れていたら 400）
+    const cursor =
+      query.cursor === undefined ? undefined : decodeCursor(query.cursor);
+    if (query.cursor !== undefined && cursor === undefined) {
+      return c.json({ error: "cursor が不正です" }, 400);
     }
 
-    let rows: ProfileRow[];
-    try {
-      // 次ページの有無を判定するため 1 件多く取る
-      rows = await db
-        .select()
-        .from(profile)
-        .where(and(...conditions))
-        .orderBy(desc(profile.createdAt), desc(profile.id))
-        .limit(limit + 1);
-    } catch (err) {
-      logger.error("お相手一覧の取得に失敗", { error: err, userId });
+    // 写真も with で一緒に読む。次ページの有無を判定するため 1 件多く取る
+    const rows = await db.query.profile
+      .findMany({
+        where: {
+          RAW: (t) =>
+            and(
+              // 自分のプロフィールは除く
+              ne(t.userId, userId),
+              // 自分がいいね済みの人は出さない（マッチした人も含む）
+              notExists(
+                db
+                  .select({ id: like.id })
+                  .from(like)
+                  .where(
+                    and(
+                      eq(like.fromUserId, userId),
+                      eq(like.toUserId, t.userId),
+                    ),
+                  ),
+              ),
+              // created_at が前ページの最後より古い（同じなら id で比べる）
+              cursor === undefined
+                ? undefined
+                : or(
+                    lt(t.createdAt, cursor.createdAt),
+                    and(eq(t.createdAt, cursor.createdAt), lt(t.id, cursor.id)),
+                  ),
+            ) as SQL,
+        },
+        orderBy: { createdAt: "desc", id: "desc" },
+        limit: limit + 1,
+        with: {
+          images: {
+            columns: { id: true, imageKey: true, sortOrder: true },
+            orderBy: { sortOrder: "asc" },
+          },
+        },
+      })
+      .catch((err: unknown) => {
+        logger.error("お相手一覧の取得に失敗", { error: err, userId });
+        return null;
+      });
+    if (rows === null) {
       return c.json({ error: "internal server error" }, 500);
     }
 
@@ -107,6 +135,16 @@ export function listSearchProfilesRoute() {
         ? encodeCursor(last.createdAt, last.id)
         : null;
 
-    return c.json({ profiles, nextCursor }, 200);
+    // 写真に、表示用の url を付ける
+    const withImages = profiles.map((p) => ({
+      ...p,
+      images: p.images.map((i) => ({
+        id: i.id,
+        url: imageUrl(c.env.IMAGE_BASE_URL, i.imageKey),
+        sortOrder: i.sortOrder,
+      })),
+    }));
+
+    return c.json({ profiles: withImages, nextCursor }, 200);
   });
 }

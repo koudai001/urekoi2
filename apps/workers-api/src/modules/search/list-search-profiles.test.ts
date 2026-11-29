@@ -1,7 +1,8 @@
+import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "../../app";
-import { profile, user } from "../../db/schema";
+import { profile, profileImage, user } from "../../db/schema";
 import { createTestApp } from "../../test/test-app";
 import { authHeaders } from "../../test/test-auth";
 import type { TestDb } from "../../test/test-db";
@@ -28,22 +29,64 @@ async function createUserWithProfile(
 }
 
 let client: ReturnType<typeof testClient<AppType>>;
+let db: TestDb;
 let myId: string;
 let olderId: string;
 let newerId: string;
 
 // テストごとに空の DB を作り、自分 → 相手A → 相手B の順に作って、自分として呼ぶクライアントを用意する
 beforeEach(async () => {
-  const { app, db } = await createTestApp();
+  const created = await createTestApp();
+  db = created.db;
   myId = await createUserWithProfile(db, "自分");
   olderId = await createUserWithProfile(db, "相手A");
   newerId = await createUserWithProfile(db, "相手B");
-  client = testClient(app, undefined, undefined, {
-    headers: authHeaders(myId),
-  });
+  client = testClient(
+    created.app,
+    { IMAGE_BASE_URL: "https://img.test" },
+    undefined,
+    { headers: authHeaders(myId) },
+  );
 });
 
 describe("GET /api/search", () => {
+  it("写真は並び順どおりに url 付きで返る", async () => {
+    const [older] = await db
+      .select({ id: profile.id })
+      .from(profile)
+      .where(eq(profile.userId, olderId));
+    // わざと逆の順で入れる
+    await db.insert(profileImage).values([
+      { profileId: older.id, imageKey: "key-b", sortOrder: 1 },
+      { profileId: older.id, imageKey: "key-a", sortOrder: 0 },
+    ]);
+
+    const res = await client.api.search.$get({ query: {} });
+    if (res.status !== 200) {
+      throw new Error(`Expected 200, received ${res.status}`);
+    }
+    const { profiles } = await res.json();
+    const urlsOf = (id: string) =>
+      profiles.find((p) => p.userId === id)?.images.map((i) => i.url);
+    expect(urlsOf(olderId)).toEqual([
+      "https://img.test/key-a",
+      "https://img.test/key-b",
+    ]);
+    // 写真がない人は空
+    expect(urlsOf(newerId)).toEqual([]);
+  });
+
+  it("自分がいいね済みの人は出さない", async () => {
+    await client.api.likes.$post({ json: { toUserId: newerId } });
+
+    const res = await client.api.search.$get({ query: {} });
+    if (res.status !== 200) {
+      throw new Error(`Expected 200, received ${res.status}`);
+    }
+    const ids = (await res.json()).profiles.map((p) => p.userId);
+    expect(ids).toEqual([olderId]);
+  });
+
   it("正常 → 200 + 新しい順で、自分は含まない", async () => {
     const res = await client.api.search.$get({ query: { limit: "2" } });
     expect(res.status).toBe(200);
