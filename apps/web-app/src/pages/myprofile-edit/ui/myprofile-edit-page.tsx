@@ -1,5 +1,5 @@
 import { Link, Navigate } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useMyProfile } from "@/entities/profile";
 import {
   ProfileImageSlider,
@@ -28,7 +28,7 @@ export function MyprofileEditPage() {
       <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
         <Button variant="ghost" size="icon" asChild>
           <Link to="/myprofile" aria-label="戻る">
-            <ChevronLeft />
+            <ArrowLeft className="size-6" />
           </Link>
         </Button>
         <h1 className="font-bold">プロフィール編集</h1>

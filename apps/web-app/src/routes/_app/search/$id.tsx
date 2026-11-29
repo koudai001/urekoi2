@@ -3,6 +3,7 @@ import { SearchDetailPage } from "../../../pages/search-detail";
 
 // 検索から開くお相手の詳細（/search/123）
 export const Route = createFileRoute("/_app/search/$id")({
+  staticData: { hideBottomBar: true },
   // URL の id を数値にする。正の整数でなければ 404
   params: {
     parse: ({ id }) => {
