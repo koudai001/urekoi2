@@ -10,6 +10,7 @@ export function ProfileImageSlider({
   onDelete,
   isUploading = false,
   previewUrl,
+  deletingId,
 }: {
   images: { id: number; url: string }[];
   onAdd?: (file: File) => void;
@@ -17,13 +18,16 @@ export function ProfileImageSlider({
   isUploading?: boolean;
   // 送っている最中の写真。届く前から、くもりガラスで並べて見せる
   previewUrl?: string;
+  // 削除している最中の写真。終わるのを待たずに外して見せる
+  deletingId?: number;
 }) {
-  const count = images.length + (previewUrl ? 1 : 0);
+  const visibleImages = images.filter((image) => image.id !== deletingId);
+  const count = visibleImages.length + (previewUrl ? 1 : 0);
   const emptyCount = Math.max(0, MAX_IMAGES - count);
 
   return (
     <div className="flex gap-3 overflow-x-auto pb-2">
-      {images.map((image, i) => (
+      {visibleImages.map((image, i) => (
         <div
           key={image.id}
           className="relative size-36 shrink-0 overflow-hidden rounded-2xl"

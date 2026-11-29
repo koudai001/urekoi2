@@ -44,6 +44,7 @@ export function MyprofileEditPage() {
             onDelete={(id) => remove.mutate(id)}
             isUploading={upload.isPending}
             previewUrl={previewUrl}
+            deletingId={remove.isPending ? remove.variables : undefined}
           />
           {/* 追加か削除のどちらかで失敗したら、その message を出す */}
           {(upload.error ?? remove.error) && (

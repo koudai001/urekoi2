@@ -1,43 +1,6 @@
-import { Tabs } from "expo-router";
-import { Heart, MessageCircle, Search, UserRound } from "lucide-react-native";
+import { Stack } from "expo-router";
 
-// 探す・いいね・メッセージ・マイページ共通のレイアウト。下部にタブを表示する
+// ログイン後の画面。下にタブの画面たち、その上にタブを出さない画面（編集など）を重ねる
 export default function AppLayout() {
-  return (
-    <Tabs screenOptions={{ headerShown: false }}>
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: "探す",
-          tabBarIcon: ({ color, size }) => <Search color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="likes"
-        options={{
-          title: "いいね",
-          tabBarIcon: ({ color, size }) => <Heart color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="messages"
-        options={{
-          title: "メッセージ",
-          tabBarIcon: ({ color, size }) => (
-            <MessageCircle color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="myprofile"
-        options={{
-          title: "マイページ",
-          headerShown: true,
-          tabBarIcon: ({ color, size }) => (
-            <UserRound color={color} size={size} />
-          ),
-        }}
-      />
-    </Tabs>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
