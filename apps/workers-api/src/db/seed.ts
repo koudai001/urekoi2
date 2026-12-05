@@ -36,7 +36,7 @@ async function main() {
   await seedProfiles();
 }
 
-const SEED_PROFILE_COUNT = 40;
+const SEED_PROFILE_COUNT = 120;
 
 // 検索画面の確認用に、ダミーのユーザーとプロフィールを入れる（何度実行しても増えない）
 async function seedProfiles() {

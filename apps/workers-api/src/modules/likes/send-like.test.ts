@@ -119,6 +119,22 @@ describe("POST /api/likes", () => {
     expect(await db.select().from(match)).toHaveLength(1);
   });
 
+  it("同じ相手に同時に2回いいね → 片方だけ 201、もう片方は 409、いいねは1つ", async () => {
+    const partnerId = await createUserWithProfile();
+
+    const responses = await Promise.all([
+      client.api.likes.$post({ json: { toUserId: partnerId } }),
+      client.api.likes.$post({ json: { toUserId: partnerId } }),
+    ]);
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
+
+    const likes = await db
+      .select()
+      .from(like)
+      .where(and(eq(like.fromUserId, userId), eq(like.toUserId, partnerId)));
+    expect(likes).toHaveLength(1);
+  });
+
   it("お互いが同時にいいねしても、リトライで両方通り、マッチはちょうど1つ", async () => {
     const partnerId = await createUserWithProfile();
 

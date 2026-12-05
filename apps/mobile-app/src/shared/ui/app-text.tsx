@@ -1,4 +1,5 @@
 import { Text, type TextProps } from "react-native";
+import { cn } from "@/shared/lib/utils";
 
 const typeClass = {
   small: "text-sm",
@@ -15,7 +16,5 @@ export function AppText({
   className,
   ...props
 }: AppTextProps) {
-  return (
-    <Text className={`${typeClass[type]} ${className ?? ""}`} {...props} />
-  );
+  return <Text className={cn(typeClass[type], className)} {...props} />;
 }

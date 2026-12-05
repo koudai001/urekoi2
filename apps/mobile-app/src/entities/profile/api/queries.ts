@@ -48,12 +48,14 @@ export function profileQueryOptions(queryClient: QueryClient, id: number) {
       if (!res.ok) return throwApiError(res);
       return res.json();
     },
-    // 検索一覧のキャッシュから、この id の人を探す
-    initialData: () =>
-      queryClient
+    // 検索一覧のキャッシュから、この id の人を探す（一覧はいいね済みの人を出さないので、liked は false）
+    initialData: () => {
+      const found = queryClient
         .getQueryData<InfiniteData<SearchPage>>(queryKeys.search)
         ?.pages.flatMap((page) => page.profiles)
-        .find((profile) => profile.id === id),
+        .find((profile) => profile.id === id);
+      return found && { ...found, liked: false };
+    },
     // 一覧を取った時刻を、そのデータの取得時刻として扱う
     initialDataUpdatedAt: () =>
       queryClient.getQueryState(queryKeys.search)?.dataUpdatedAt,

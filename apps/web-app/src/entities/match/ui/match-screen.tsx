@@ -19,7 +19,7 @@ export function MatchScreen({
       role="dialog"
       aria-modal="true"
       aria-label="マッチング成立"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-stone-900 to-rose-950 px-8 text-white"
+      className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-stone-900 to-rose-950 px-8 text-white"
     >
       <p className="flex items-center gap-2 text-sm tracking-widest text-amber-400">
         <Sparkles className="size-5" /> IT'S A MATCH{" "}
@@ -56,7 +56,9 @@ export function MatchScreen({
         className="mt-10 h-14 w-full rounded-2xl text-base"
         asChild
       >
-        <Link to="/messages">メッセージを送る</Link>
+        <Link to="/messages" onClick={onClose}>
+          メッセージを送る
+        </Link>
       </Button>
       <button
         type="button"
