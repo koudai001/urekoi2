@@ -1,7 +1,7 @@
 import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "../../app";
-import { profile, user } from "../../db/schema";
+import { profile, profileImage, user } from "../../db/schema";
 import { createTestApp } from "../../test/test-app";
 import { authHeaders } from "../../test/test-auth";
 import type { TestDb } from "../../test/test-db";
@@ -46,11 +46,15 @@ async function createUserWithProfile(
 
 let client: ReturnType<typeof testClient<AppType>>;
 let guestClient: ReturnType<typeof testClient<AppType>>;
+let db: TestDb;
 let otherProfileId: number;
+let otherUserId: string;
 
 // テストごとに空の DB を作り、自分と相手を作って、自分として呼ぶクライアントを用意する
 beforeEach(async () => {
-  const { app, db } = await createTestApp();
+  const created = await createTestApp();
+  const app = created.app;
+  db = created.db;
   const me = await createUserWithProfile(db, {
     nickname: "自分",
     gender: "male",
@@ -59,7 +63,8 @@ beforeEach(async () => {
   });
   const other = await createUserWithProfile(db, fullProfile);
   otherProfileId = other.profileId;
-  client = testClient(app, undefined, undefined, {
+  otherUserId = other.userId;
+  client = testClient(app, { IMAGE_BASE_URL: "https://img.test" }, undefined, {
     headers: authHeaders(me.userId),
   });
   guestClient = testClient(app);
@@ -80,7 +85,42 @@ describe("GET /api/profiles/{id}", () => {
     expect(res.status).toBe(200);
 
     const body = await res.json();
-    expect(body).toMatchObject({ id: otherProfileId, ...fullProfile });
+    expect(body).toMatchObject({
+      id: otherProfileId,
+      ...fullProfile,
+      liked: false,
+    });
+  });
+
+  it("自分がいいね済みなら liked: true", async () => {
+    await client.api.likes.$post({ json: { toUserId: otherUserId } });
+
+    const res = await client.api.profiles[":id"].$get({
+      param: { id: String(otherProfileId) },
+    });
+    if (res.status !== 200) {
+      throw new Error(`Expected 200, received ${res.status}`);
+    }
+    expect((await res.json()).liked).toBe(true);
+  });
+
+  it("写真は並び順どおりに url 付きで返る", async () => {
+    // わざと逆の順で入れる
+    await db.insert(profileImage).values([
+      { profileId: otherProfileId, imageKey: "key-b", sortOrder: 1 },
+      { profileId: otherProfileId, imageKey: "key-a", sortOrder: 0 },
+    ]);
+
+    const res = await client.api.profiles[":id"].$get({
+      param: { id: String(otherProfileId) },
+    });
+    if (res.status !== 200) {
+      throw new Error(`Expected 200, received ${res.status}`);
+    }
+    expect((await res.json()).images.map((i) => i.url)).toEqual([
+      "https://img.test/key-a",
+      "https://img.test/key-b",
+    ]);
   });
 
   it("存在しない id → 404", async () => {

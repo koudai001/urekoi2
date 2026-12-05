@@ -14,7 +14,8 @@ export function ProfileCard({ profile }: { profile: SearchProfile }) {
   const [year, month, day] = profile.birthdate.split("-").map(Number);
   const age = calculateAge(year, month, day);
   const prefectureName = getPrefectureName(profile.prefectureCode);
-  const imageUrl = getDummyImage(profile.id);
+  // メインの写真。まだなければダミー
+  const imageUrl = profile.images[0]?.url ?? getDummyImage(profile.id);
 
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">

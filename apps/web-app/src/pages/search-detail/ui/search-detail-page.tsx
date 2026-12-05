@@ -1,11 +1,12 @@
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
 import * as profileLabel from "@urekoi/core/labels/profile";
-import { ChevronLeft } from "lucide-react";
-import { getDummyImage, useProfile } from "@/entities/profile";
+import { ArrowLeft } from "lucide-react";
+import { getDummyImage, profileQueryOptions } from "@/entities/profile";
+import { LikeButton } from "@/features/like-profile";
 import { Button } from "@/shared/ui/button";
-import { LoadingScreen } from "@/shared/ui/loading-screen";
 
 const fields = profileLabel.fields;
 
@@ -23,36 +24,35 @@ function DetailItem({ label, value }: { label: string; value: string | null }) {
 
 // 検索から開くお相手の詳細
 export function SearchDetailPage({ id }: { id: number }) {
-  const { data: profile, error, isPending } = useProfile(id);
-
-  if (isPending) return <LoadingScreen />;
-
-  // エラーはルートの ErrorScreen に任せる
-  if (error) throw error;
+  const queryClient = useQueryClient();
+  const { data: profile } = useSuspenseQuery(
+    profileQueryOptions(queryClient, id),
+  );
 
   const [year, month, day] = profile.birthdate.split("-").map(Number);
   const age = calculateAge(year, month, day);
   const prefectureName = getPrefectureName(profile.prefectureCode);
 
   return (
-    <main className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+    <main className="relative flex h-full flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-2 px-2">
         <Button variant="ghost" size="icon" asChild>
           <Link to="/search" aria-label="一覧へ戻る">
-            <ChevronLeft className="size-6" />
+            <ArrowLeft className="size-6" />
           </Link>
         </Button>
         <p className="truncate text-lg font-bold">{profile.nickname}</p>
       </header>
 
       {/* 写真から詳細情報までを、ヘッダーの下でスクロールする */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-28">
         <img
-          src={getDummyImage(profile.id)}
+          src={profile.images[0]?.url ?? getDummyImage(profile.id)}
           alt={`${profile.nickname}さんの写真`}
-          className="aspect-square w-full object-cover"
+          className="aspect-3/4 w-full object-cover"
         />
-        <div className="px-5 pt-6 pb-6">
+        {/* 白いパネルを、写真に少し重ねて始める */}
+        <div className="relative -mt-6 rounded-t-3xl bg-background px-5 pt-6 pb-6">
           <h1 className="text-3xl font-extrabold">{profile.nickname}</h1>
           <p className="mt-2 text-lg text-muted-foreground">
             {age}歳 ・ {prefectureName}
@@ -91,6 +91,17 @@ export function SearchDetailPage({ id }: { id: number }) {
             </div>
           </section>
         </div>
+      </div>
+
+      {/* 下に固定する。後ろの中身は白で隠す */}
+      <div className="absolute inset-x-0 bottom-0 flex justify-center bg-background pt-4 pb-8">
+        <LikeButton
+          profileId={profile.id}
+          toUserId={profile.userId}
+          liked={profile.liked}
+          partnerName={profile.nickname}
+          partnerImageUrl={profile.images[0]?.url ?? getDummyImage(profile.id)}
+        />
       </div>
     </main>
   );

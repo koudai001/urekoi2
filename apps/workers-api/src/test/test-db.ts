@@ -8,13 +8,15 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Logger } from "drizzle-orm/logger";
 import { onTestFinished } from "vitest";
+import type { Db } from "../db";
+import { relations } from "../db/relations";
 import { prefecture } from "../db/schema";
 
 const migrationsFolder = fileURLToPath(
   new URL("../../drizzle", import.meta.url),
 );
 
-export type TestDb = ReturnType<typeof drizzle>;
+export type TestDb = Db;
 
 interface CreateTestDbOptions {
   readonly logger?: Logger;
@@ -32,13 +34,13 @@ export async function createTestDb(
   const dbPath = join(dir, "test.db");
 
   try {
-    // PRAGMA を確実に効かせるため接続を1本に固定する
-    const client = createClient({ url: `file:${dbPath}`, concurrency: 1 });
+    // 同時の transaction が別々の接続を使えるよう、接続の数は固定しない（本番に近いロックの取り合いを見るため）
+    const client = createClient({ url: `file:${dbPath}` });
     try {
       await client.execute("PRAGMA foreign_keys = ON;");
       // 最大5秒、ロックが空くのを待つ
       await client.execute("PRAGMA busy_timeout = 5000;");
-      const db = drizzle({ client, logger: options.logger });
+      const db = drizzle({ client, relations, logger: options.logger });
       await migrate(db, { migrationsFolder });
       // マスタデータを入れる
       await db.insert(prefecture).values([...PREFECTURES]);

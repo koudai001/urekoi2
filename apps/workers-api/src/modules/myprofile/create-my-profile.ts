@@ -7,7 +7,7 @@ import type { AuthedEnv } from "../_shared/context";
 type ProfileRow = typeof profile.$inferSelect;
 
 // リクエストボディの検証
-const BodySchema = z.object({
+const RequestBodySchema = z.object({
   nickname: z.string().trim().min(1).max(20),
   gender: z.enum(["male", "female"]),
   birthdate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -19,7 +19,7 @@ const route = createRoute({
   method: "post",
   path: "/",
   request: {
-    body: { content: { "application/json": { schema: BodySchema } } },
+    body: { content: { "application/json": { schema: RequestBodySchema } } },
   },
   responses: {
     201: {

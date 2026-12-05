@@ -1,9 +1,10 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
 import * as profileLabel from "@urekoi/core/labels/profile";
 import { Stack } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { getDummyImage, useProfile } from "@/entities/profile";
+import { getDummyImage, profileQueryOptions } from "@/entities/profile";
 import { AppImage } from "@/shared/ui/app-image";
 import { AppText } from "@/shared/ui/app-text";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
@@ -24,7 +25,12 @@ function DetailItem({ label, value }: { label: string; value: string | null }) {
 
 // 検索から開くお相手の詳細
 export function SearchDetailPage({ id }: { id: number }) {
-  const { data: profile, error, isPending } = useProfile(id);
+  const queryClient = useQueryClient();
+  const {
+    data: profile,
+    error,
+    isPending,
+  } = useQuery(profileQueryOptions(queryClient, id));
 
   if (isPending) return <LoadingScreen />;
 

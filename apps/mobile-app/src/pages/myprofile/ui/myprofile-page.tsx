@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
 import * as myprofileLabel from "@urekoi/core/labels/myprofile";
@@ -15,7 +16,7 @@ import {
   Star,
 } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
-import { getDummyImage, useMyProfile } from "@/entities/profile";
+import { getDummyImage, myProfileQueryOptions } from "@/entities/profile";
 import { cn } from "@/shared/lib/utils";
 import { AppImage } from "@/shared/ui/app-image";
 import { AppText } from "@/shared/ui/app-text";
@@ -64,7 +65,7 @@ const menuItems: { label: string; icon: LucideIcon }[] = [
 
 // マイページ。上にプロフィールのカード、下にメニューを並べる
 export function MyprofilePage() {
-  const { data: profile, error, isPending } = useMyProfile({ enabled: true });
+  const { data: profile, error, isPending } = useQuery(myProfileQueryOptions());
   if (isPending) return <LoadingScreen />;
   if (error) {
     return (

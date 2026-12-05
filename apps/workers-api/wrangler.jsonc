@@ -4,6 +4,8 @@
   "compatibility_date": "2026-09-06",
   // nodemailer（ローカルの Mailpit への送信）が Node の net / tls などを使うため
   "compatibility_flags": ["nodejs_compat"],
+  // DB（Turso, 東京）の近くで動かす
+  "placement": { "region": "aws:ap-northeast-1" },
   "send_email": [{ "name": "EMAIL" }],
   // 画像などのファイル置き場（R2）。ローカルの wrangler dev でも本物のバケットを使う
   "r2_buckets": [

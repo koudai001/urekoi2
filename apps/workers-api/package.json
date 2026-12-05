@@ -14,6 +14,7 @@
     "db:push": "drizzle-kit push",
     "db:push:test": "drizzle-kit push --config drizzle.test.config.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:test-users": "tsx src/db/seed-test-users.ts",
     "db:seed:test": "DOTENV_CONFIG_PATH=.env.test DOTENV_OVERRIDE=true pnpm tsx src/db/seed.ts"
   },
   "dependencies": {
