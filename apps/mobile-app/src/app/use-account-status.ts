@@ -1,4 +1,5 @@
-import { useMyProfile } from "@/entities/profile";
+import { useQuery } from "@tanstack/react-query";
+import { myProfileQueryOptions } from "@/entities/profile";
 import { authClient } from "@/shared/api/auth-client";
 
 type AccountStatus = "loading" | "guest" | "noProfile" | "ready";
@@ -7,7 +8,10 @@ type AccountStatus = "loading" | "guest" | "noProfile" | "ready";
 export function useAccountStatus(): AccountStatus {
   const session = authClient.useSession();
   const isLoggedIn = session.data != null;
-  const myProfile = useMyProfile({ enabled: isLoggedIn });
+  const myProfile = useQuery({
+    ...myProfileQueryOptions(),
+    enabled: isLoggedIn,
+  });
 
   if (session.isPending) return "loading";
   if (!isLoggedIn) return "guest";

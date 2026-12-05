@@ -1,26 +1,25 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useMyProfile } from "@/entities/profile";
+import { toast } from "sonner";
 import {
-  ProfileImageSlider,
+  myProfileQueryOptions,
   useDeleteProfileImage,
   useUploadProfileImage,
-} from "@/features/edit-profile-images";
+} from "@/entities/profile";
+import { ProfileImageSlider } from "@/features/edit-profile-images";
 import { usePreviewUrl } from "@/shared/lib/use-preview-url";
 import { Button } from "@/shared/ui/button";
-import { LoadingScreen } from "@/shared/ui/loading-screen";
 
 // プロフィール編集。今は写真の欄だけ（追加すると、すぐアップロードする）
 export function MyprofileEditPage() {
-  const { data: profile, error, isPending } = useMyProfile();
+  const { data: profile } = useSuspenseQuery(myProfileQueryOptions());
   const upload = useUploadProfileImage();
   const remove = useDeleteProfileImage();
   // 楽観的UI。送っている最中のファイル（upload.variables）を、届く前から見せる
   const previewUrl = usePreviewUrl(
     upload.isPending ? upload.variables : undefined,
   );
-  if (isPending) return <LoadingScreen />;
-  if (error) throw error;
   if (profile === null) return <Navigate to="/signup/profile" />;
 
   return (
@@ -40,8 +39,16 @@ export function MyprofileEditPage() {
         <div className="mt-3">
           <ProfileImageSlider
             images={profile.images}
-            onAdd={(file) => upload.mutate(file)}
-            onDelete={(id) => remove.mutate(id)}
+            onAdd={(file) =>
+              upload.mutate(file, {
+                onSuccess: () => toast.success("写真を追加しました"),
+              })
+            }
+            onDelete={(id) =>
+              remove.mutate(id, {
+                onSuccess: () => toast.success("写真を削除しました"),
+              })
+            }
             isUploading={upload.isPending}
             previewUrl={previewUrl}
             deletingId={remove.isPending ? remove.variables : undefined}

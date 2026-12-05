@@ -1,12 +1,12 @@
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
 import * as profileLabel from "@urekoi/core/labels/profile";
 import { ArrowLeft } from "lucide-react";
-import { getDummyImage, useProfile } from "@/entities/profile";
+import { getDummyImage, profileQueryOptions } from "@/entities/profile";
 import { LikeButton } from "@/features/like-profile";
 import { Button } from "@/shared/ui/button";
-import { LoadingScreen } from "@/shared/ui/loading-screen";
 
 const fields = profileLabel.fields;
 
@@ -24,12 +24,10 @@ function DetailItem({ label, value }: { label: string; value: string | null }) {
 
 // 検索から開くお相手の詳細
 export function SearchDetailPage({ id }: { id: number }) {
-  const { data: profile, error, isPending } = useProfile(id);
-
-  if (isPending) return <LoadingScreen />;
-
-  // エラーはルートの ErrorScreen に任せる
-  if (error) throw error;
+  const queryClient = useQueryClient();
+  const { data: profile } = useSuspenseQuery(
+    profileQueryOptions(queryClient, id),
+  );
 
   const [year, month, day] = profile.birthdate.split("-").map(Number);
   const age = calculateAge(year, month, day);

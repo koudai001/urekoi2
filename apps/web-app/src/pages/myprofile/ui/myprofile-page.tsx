@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { getPrefectureName } from "@urekoi/core";
 import { calculateAge } from "@urekoi/core/domain/profile";
@@ -14,9 +15,8 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { getDummyImage, useMyProfile } from "@/entities/profile";
+import { getDummyImage, myProfileQueryOptions } from "@/entities/profile";
 import { Button } from "@/shared/ui/button";
-import { LoadingScreen } from "@/shared/ui/loading-screen";
 import { Progress } from "@/shared/ui/progress";
 
 // まだ機能がないので固定の値
@@ -57,9 +57,7 @@ const menuItems: { label: string; icon: LucideIcon }[] = [
 
 // マイページ。上にプロフィールのカード、下にメニューを並べる
 export function MyprofilePage() {
-  const { data: profile, error, isPending } = useMyProfile();
-  if (isPending) return <LoadingScreen />;
-  if (error) throw error;
+  const { data: profile } = useSuspenseQuery(myProfileQueryOptions());
   // プロフィールが消えていたら、ガードと同じく作成画面へ
   if (profile === null) return <Navigate to="/signup/profile" />;
 

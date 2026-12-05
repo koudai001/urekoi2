@@ -13,7 +13,7 @@ import { SignupGender } from "../../components/signup/profile/SignupGender";
 import { SignupIntro } from "../../components/signup/profile/SignupIntro";
 import { SignupLocation } from "../../components/signup/profile/SignupLocation";
 import { SignupNickname } from "../../components/signup/profile/SignupNickname";
-import { useCreateProfile } from "../../features/create-profile";
+import { useCreateProfile } from "../../entities/profile";
 import { queryKeys } from "../../shared/api/query-keys";
 
 export const Route = createFileRoute("/signup/profile")({

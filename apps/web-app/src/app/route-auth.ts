@@ -1,8 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { fetchMyProfile } from "../entities/profile";
+import { myProfileQueryOptions } from "../entities/profile";
 import { authClient } from "../shared/api/auth-client";
-import { queryKeys } from "../shared/api/query-keys";
 
 // _app.beforeLoad 用の認証ガード
 // 未ログインなら /、プロフィール未作成なら /signup/profile へ
@@ -12,9 +11,10 @@ export async function requireProfiledSession(queryClient: QueryClient) {
     throw redirect({ to: "/" });
   }
 
+  // 時間では取り直さない。作成・写真の変更で invalidate したときだけ取り直す
   const profile = await queryClient.query({
-    queryKey: queryKeys.myprofile,
-    queryFn: fetchMyProfile,
+    ...myProfileQueryOptions(),
+    staleTime: Infinity,
   });
   if (profile === null) {
     throw redirect({ to: "/signup/profile" });

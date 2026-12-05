@@ -1,9 +1,10 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { getDummyImage, useMyProfile } from "@/entities/profile";
+import { useSendLike } from "@/entities/like";
+import { getDummyImage, myProfileQueryOptions } from "@/entities/profile";
 import { Button } from "@/shared/ui/button";
-import { useSendLike } from "../api/use-send-like";
 import { MatchScreen } from "./match-screen";
 
 // お相手の詳細の下に置く、いいねボタン。いいね済みなら押せない。マッチしたらマッチの画面を出す
@@ -21,7 +22,7 @@ export function LikeButton({
   partnerImageUrl: string;
 }) {
   const send = useSendLike(profileId);
-  const { data: me } = useMyProfile();
+  const { data: me } = useSuspenseQuery(myProfileQueryOptions());
   // マッチの画面を出しているか
   const [showMatch, setShowMatch] = useState(false);
 

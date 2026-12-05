@@ -6,6 +6,7 @@ import { routeTree } from "./routeTree.gen";
 import { loadGoogleTagManager, trackSpaPageViews } from "./shared/lib/gtm";
 import { initSentry } from "./shared/lib/sentry";
 import { ErrorScreen } from "./shared/ui/error-screen";
+import { LoadingScreen } from "./shared/ui/loading-screen";
 import "./globals.css";
 
 initSentry();
@@ -19,6 +20,8 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultErrorComponent: ErrorScreen,
+  // loader を待つ間に出す画面
+  defaultPendingComponent: LoadingScreen,
 });
 trackSpaPageViews(router);
 

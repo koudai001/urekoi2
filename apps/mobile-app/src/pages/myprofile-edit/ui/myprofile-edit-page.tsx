@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { Redirect, Stack } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { useMyProfile } from "@/entities/profile";
+import { myProfileQueryOptions } from "@/entities/profile";
 import {
   ProfileImageSlider,
   pickImage,
@@ -12,7 +13,7 @@ import { LoadingScreen } from "@/shared/ui/loading-screen";
 
 // プロフィール編集。今は写真の欄だけ（選ぶと、すぐアップロードする）
 export function MyprofileEditPage() {
-  const { data: profile, error, isPending } = useMyProfile({ enabled: true });
+  const { data: profile, error, isPending } = useQuery(myProfileQueryOptions());
   const upload = useUploadProfileImage();
   const remove = useDeleteProfileImage();
 
