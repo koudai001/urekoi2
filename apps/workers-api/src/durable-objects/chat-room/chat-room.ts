@@ -7,16 +7,15 @@ import {
   type Cursor,
   paginate,
 } from "../../modules/_shared/paginate";
-import type { WorkerEnv } from "../../worker-env";
 import migrations from "./drizzle/migrations";
 import { USER_ID_HEADER } from "./headers";
 import { message, readState } from "./schema";
 
 // トークルーム。1つのマッチにつき1つ。メッセージと既読は、この DO の SQLite に置く
-export class ChatRoom extends DurableObject<WorkerEnv> {
+export class ChatRoom extends DurableObject {
   private readonly db;
 
-  constructor(ctx: DurableObjectState, env: WorkerEnv) {
+  constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.db = drizzle(ctx.storage);
     // 起きるたびに動く。初期化が終わるまで、ほかの処理を待たせる

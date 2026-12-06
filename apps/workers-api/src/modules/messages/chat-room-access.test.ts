@@ -3,7 +3,6 @@ import type { AppType } from "../../app";
 import type { Db } from "../../db";
 import { createMatch, createUserWithProfile } from "../../test/factories";
 import { createTestApp } from "../../test/test-app";
-import type { WorkerEnv } from "../../worker-env";
 import { openChatRoom } from "./chat-room-access";
 
 let app: AppType;
@@ -25,7 +24,7 @@ function fakeChatRooms() {
   return {
     binding,
     stub,
-    chatRooms: binding as unknown as WorkerEnv["CHAT_ROOM"],
+    chatRooms: binding as unknown as Env["CHAT_ROOM"],
   };
 }
 

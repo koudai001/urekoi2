@@ -1,10 +1,9 @@
 import type { Db } from "../../db";
-import type { WorkerEnv } from "../../worker-env";
 
 // 自分がこのマッチの当事者なら、部屋の DO を開いて2人を登録し、部屋と相手を返す。当事者でなければ undefined
 export async function openChatRoom(input: {
   db: Db;
-  chatRooms: WorkerEnv["CHAT_ROOM"];
+  chatRooms: Env["CHAT_ROOM"];
   userId: string;
   matchId: number;
 }) {
