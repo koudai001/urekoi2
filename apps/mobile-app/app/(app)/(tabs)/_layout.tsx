@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import { Heart, MessageCircle, Search, UserRound } from "lucide-react-native";
 
-// 探す・いいね・メッセージ・マイページ共通のレイアウト。下部にタブを表示する
+// 探す・お相手から・メッセージ・マイページ共通のレイアウト。下部にタブを表示する
 export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }}>
@@ -15,7 +15,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="likes"
         options={{
-          title: "いいね",
+          title: "お相手から",
+          headerShown: true,
           tabBarIcon: ({ color, size }) => <Heart color={color} size={size} />,
         }}
       />

@@ -3,12 +3,12 @@ import { Heart, MessageCircle, Search, UserRound } from "lucide-react";
 
 const navigationItems = [
   { to: "/search", label: "探す", icon: Search },
-  { to: "/likes/pending", label: "いいね", icon: Heart },
+  { to: "/likes/pending", label: "お相手から", icon: Heart },
   { to: "/messages", label: "メッセージ", icon: MessageCircle },
   { to: "/myprofile", label: "マイページ", icon: UserRound },
 ] as const;
 
-// 探す・いいね・メッセージ・マイページ間を行き来するタブナビゲーション
+// 探す・お相手から・メッセージ・マイページ間を行き来するタブナビゲーション
 export function BottomBar() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,

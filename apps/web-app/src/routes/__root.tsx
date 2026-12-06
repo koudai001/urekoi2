@@ -10,7 +10,7 @@ type RouterContext = {
 export const Route = createRootRouteWithContext<RouterContext>()({
   // SP専用レイアウト。全ページ共通でスマホ幅に固定する
   component: () => (
-    <div className="mx-auto min-h-svh w-full max-w-md">
+    <div className="relative mx-auto min-h-svh w-full max-w-md">
       {/* URLに対応する子ページが入る */}
       <Outlet />
       {/* 成功などの通知を出す場所。アプリ全体で1つ */}

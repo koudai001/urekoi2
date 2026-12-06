@@ -1,13 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { receivedLikesQueryOptions } from "@/entities/like";
+import { LikesPage } from "../../../../pages/likes";
 
+// お相手から（もらったいいね）。開く前に1ページ目を読んでおく
 export const Route = createFileRoute("/_app/likes/pending/")({
-  component: LikesPending,
+  loader: ({ context }) =>
+    context.queryClient.infiniteQuery(receivedLikesQueryOptions()),
+  component: LikesPage,
 });
-
-function LikesPending() {
-  return (
-    <div className="px-8 pt-6">
-      <h1 className="text-2xl font-bold">いいね</h1>
-    </div>
-  );
-}

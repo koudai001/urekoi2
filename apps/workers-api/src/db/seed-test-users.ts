@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/suspicious/noConsole: 手元で実行するスクリプト */
 import "dotenv/config";
 import { createClient } from "@libsql/client";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { like, profile, user } from "./schema";
 
@@ -109,43 +110,71 @@ const others: TestUser[] = [
   },
 ];
 
-// test-koudai に先にいいねしておく人（いいねし返すとマッチする）
-const likedMe = ["test-user-1", "test-user-2"];
+// 自分に先にいいねしておく人（いいねし返すとマッチする）
+// 続きの読み込みを確かめられるよう、1ページ（20件）より多くする。seed-user は db:seed で作られる
+const likedMe = [
+  "test-user-1",
+  "test-user-2",
+  "test-user-3",
+  "test-user-4",
+  "test-user-5",
+  ...Array.from(
+    { length: 60 },
+    (_, i) => `seed-user-${String(i * 2 + 1).padStart(2, "0")}`,
+  ),
+];
+
+// user とプロフィールを入れる（すでにあれば何もしない）
+async function seedUser(u: TestUser, email: string) {
+  await db
+    .insert(user)
+    .values({ id: u.id, name: u.nickname, email, emailVerified: true })
+    .onConflictDoNothing();
+
+  await db
+    .insert(profile)
+    .values({
+      userId: u.id,
+      nickname: u.nickname,
+      gender: u.gender,
+      birthdate: u.birthdate,
+      prefectureCode: 13,
+      bio: u.bio,
+    })
+    .onConflictDoNothing();
+}
 
 // テストのユーザーとプロフィール、いいねを入れる（何度実行しても増えない）
 async function main() {
-  for (const u of [me, ...others]) {
-    await db
-      .insert(user)
-      .values({
-        id: u.id,
-        name: u.nickname,
-        email: `${u.id}@urekoi.local`,
-        emailVerified: true,
-      })
-      .onConflictDoNothing();
+  // 自分のアカウント。.env の TEST_ACCOUNT_EMAIL があれば、そのメールでログインできるようにする
+  const meEmail = process.env.TEST_ACCOUNT_EMAIL ?? `${me.id}@urekoi.local`;
+  // すでにそのメールでログイン済みなら、そのユーザーを自分として使う
+  const [existing] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, meEmail))
+    .limit(1);
+  const meId = existing?.id ?? me.id;
 
-    await db
-      .insert(profile)
-      .values({
-        userId: u.id,
-        nickname: u.nickname,
-        gender: u.gender,
-        birthdate: u.birthdate,
-        prefectureCode: 13,
-        bio: u.bio,
-      })
-      .onConflictDoNothing();
+  await seedUser({ ...me, id: meId }, meEmail);
+  for (const u of others) {
+    await seedUser(u, `${u.id}@urekoi.local`);
   }
   console.log(`Seeded ${others.length + 1} test users`);
 
-  for (const fromUserId of likedMe) {
+  // 新しい順の並びを確かめられるよう、いいねの日時を1分ずつずらす（先頭がいちばん新しい）
+  const now = Date.now();
+  for (const [i, fromUserId] of likedMe.entries()) {
     await db
       .insert(like)
-      .values({ fromUserId, toUserId: me.id })
+      .values({
+        fromUserId,
+        toUserId: meId,
+        createdAt: new Date(now - i * 60_000),
+      })
       .onConflictDoNothing();
   }
-  console.log(`Seeded ${likedMe.length} likes to ${me.id}`);
+  console.log(`Seeded ${likedMe.length} likes to ${meId}`);
 }
 
 main()

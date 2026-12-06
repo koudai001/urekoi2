@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { myProfileQueryOptions } from "@/entities/profile";
 import { authClient } from "@/shared/api/auth-client";
 
@@ -13,7 +14,11 @@ export function useAccountStatus(): AccountStatus {
     enabled: isLoggedIn,
   });
 
-  if (session.isPending) return "loading";
+  // 一度でもログイン状態がわかったか。わかったあとは、ログアウト後などの読み直しで待ち画面に戻さない
+  const [hasCheckedSession, setHasCheckedSession] = useState(false);
+  if (!hasCheckedSession && !session.isPending) setHasCheckedSession(true);
+
+  if (!hasCheckedSession) return "loading";
   if (!isLoggedIn) return "guest";
   if (myProfile.isPending) return "loading";
   return myProfile.data ? "ready" : "noProfile";

@@ -27,31 +27,24 @@ modules/<機能>/                  1機能1ディレクトリ
 
 例: `modules/myprofile/create-my-profile.ts`
 
-## web-app データフロー
+## データ取得（web-app / mobile-app）
 
 - サーバ状態は TanStack Query のキャッシュに一本化
-- ルート（beforeLoad / loader）で取得 → ページはキャッシュから読む
+- entities は queryOptions と mutation だけ export（取得の hook は作らない）。ページで直接呼ぶ
+- web: ルート（beforeLoad / loader）で先に取得 → ページは `useSuspenseQuery`
+- mobile: Expo Router に loader がない → ページは `useQuery`、`isPending` / `error` で出し分け
 - 更新成功時は対象クエリのみ invalidate
 
 ## API呼び出しのエラー処理（web-app / mobile-app）
 
-- `res.status` で `switch` し、ステータスごとにラベルのメッセージを投げる（`if (!res.ok) throw` でまとめない）
-- `default` は `never` で網羅チェック（API にステータスが増えたら型エラーで気づく）
+- API は失敗時 `{ ok: false, error: { code, message } }` を返す（`errorBody`）
+- クライアントは `throwApiError(res)` で、API の message をそのまま投げて画面に出す
 
 ```ts
-if (!res.ok) {
-  switch (res.status) {
-    case 400:
-      throw new Error(xxxLabel.invalid);
-    case 500:
-      throw new Error(commonLabel.serverError);
-    default: {
-      const _exhaustiveCheck: never = res;
-      throw new Error(`Unexpected status code: ${_exhaustiveCheck}`);
-    }
-  }
-}
+if (!res.ok) return throwApiError(res);
 ```
+
+- ステータスで扱いを変えたいときだけ `switch (res.status)`（例: 404 を `null` にする）
 
 ## 認証
 

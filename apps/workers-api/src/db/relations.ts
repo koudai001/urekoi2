@@ -9,6 +9,19 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.profileImage.profileId,
     }),
   },
+  like: {
+    // いいねを送った人のプロフィール（like.fromUserId = profile.userId）
+    senderProfile: r.one.profile({
+      from: r.like.fromUserId,
+      to: r.profile.userId,
+      optional: false,
+    }),
+    // いいね返し（送り手と受け手が逆のいいね）
+    likeBack: r.one.like({
+      from: [r.like.fromUserId, r.like.toUserId],
+      to: [r.like.toUserId, r.like.fromUserId],
+    }),
+  },
   profileImage: {
     profile: r.one.profile({
       from: r.profileImage.profileId,

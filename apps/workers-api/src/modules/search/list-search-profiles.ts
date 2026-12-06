@@ -1,9 +1,11 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
-import { and, eq, lt, ne, notExists, or, type SQL } from "drizzle-orm";
+import { and, eq, ne, notExists, type SQL } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import { like, profile } from "../../db/schema";
 import type { AuthedEnv } from "../_shared/context";
+import { afterCursor, decodeCursor, paginate } from "../_shared/paginate";
+import { withImages } from "../_shared/profile-query";
 import { imageUrl } from "../_shared/storage-keys";
 
 // 1 回に返す件数（既定と上限）
@@ -28,28 +30,6 @@ const ResponseSchema = z.object({
   ),
   nextCursor: z.string().nullable(),
 });
-
-// 前ページ最終行の createdAt + id（新しい順で辿るので「これより前」を取る）
-type SearchCursor = {
-  createdAt: Date;
-  id: number;
-};
-
-// timetracking の list-closing-audit-logs と同じく "ミリ秒:id" を base64 にした不透明な文字列
-function encodeCursor(createdAt: Date, id: number): string {
-  return btoa(`${createdAt.getTime()}:${id}`);
-}
-
-// 壊れたカーソルは undefined を返す
-function decodeCursor(value: string): SearchCursor | undefined {
-  try {
-    const [ms, id] = atob(value).split(":").map(Number);
-    if (!Number.isFinite(ms) || !Number.isInteger(id)) return undefined;
-    return { createdAt: new Date(ms), id };
-  } catch {
-    return undefined;
-  }
-}
 
 // GET /api/search の定義（OpenAPI ドキュメントにも使われる）
 const route = createRoute({
@@ -100,23 +80,13 @@ export function listSearchProfilesRoute() {
                     ),
                   ),
               ),
-              // created_at が前ページの最後より古い（同じなら id で比べる）
-              cursor === undefined
-                ? undefined
-                : or(
-                    lt(t.createdAt, cursor.createdAt),
-                    and(eq(t.createdAt, cursor.createdAt), lt(t.id, cursor.id)),
-                  ),
+              // 新しい順で、前ページの続きから
+              afterCursor(cursor, t),
             ) as SQL,
         },
         orderBy: { createdAt: "desc", id: "desc" },
         limit: limit + 1,
-        with: {
-          images: {
-            columns: { id: true, imageKey: true, sortOrder: true },
-            orderBy: { sortOrder: "asc" },
-          },
-        },
+        with: withImages,
       })
       .catch((err: unknown) => {
         logger.error("お相手一覧の取得に失敗", { error: err, userId });
@@ -126,17 +96,11 @@ export function listSearchProfilesRoute() {
       return c.json({ error: "internal server error" }, 500);
     }
 
-    // limit + 1 件取れたら続きがある。余分な 1 件を捨て、最後の 1 件からカーソルを作る
-    const hasMore = rows.length > limit;
-    const profiles = hasMore ? rows.slice(0, limit) : rows;
-    const last = profiles.at(-1);
-    const nextCursor =
-      hasMore && last !== undefined
-        ? encodeCursor(last.createdAt, last.id)
-        : null;
+    // limit + 1 件取った行を、今回返す行と次のカーソルに分ける
+    const { items, nextCursor } = paginate(rows, limit);
 
     // 写真に、表示用の url を付ける
-    const withImages = profiles.map((p) => ({
+    const profiles = items.map((p) => ({
       ...p,
       images: p.images.map((i) => ({
         id: i.id,
@@ -145,6 +109,6 @@ export function listSearchProfilesRoute() {
       })),
     }));
 
-    return c.json({ profiles: withImages, nextCursor }, 200);
+    return c.json({ profiles, nextCursor }, 200);
   });
 }

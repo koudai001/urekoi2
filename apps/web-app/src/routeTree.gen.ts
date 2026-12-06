@@ -18,6 +18,7 @@ import { Route as SignupProfileRouteImport } from './routes/signup/profile'
 import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
 import { Route as AppMyprofileIndexRouteImport } from './routes/_app/myprofile/index'
 import { Route as AppMyprofileEditRouteImport } from './routes/_app/myprofile/edit'
+import { Route as AppMyprofileSettingsRouteImport } from './routes/_app/myprofile/settings'
 import { Route as AppSearchIndexRouteImport } from './routes/_app/search/index'
 import { Route as AppSearchIdRouteImport } from './routes/_app/search/$id'
 import { Route as AppLikesPendingIndexRouteImport } from './routes/_app/likes/pending/index'
@@ -66,6 +67,11 @@ const AppMyprofileEditRoute = AppMyprofileEditRouteImport.update({
   path: '/myprofile/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMyprofileSettingsRoute = AppMyprofileSettingsRouteImport.update({
+  id: '/myprofile/settings',
+  path: '/myprofile/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSearchIndexRoute = AppSearchIndexRouteImport.update({
   id: '/search/',
   path: '/search/',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/signup/profile': typeof SignupProfileRoute
   '/signup/': typeof SignupIndexRoute
   '/myprofile/edit': typeof AppMyprofileEditRoute
+  '/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/search/$id': typeof AppSearchIdRoute
   '/messages/': typeof AppMessagesIndexRoute
   '/myprofile/': typeof AppMyprofileIndexRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/signup/profile': typeof SignupProfileRoute
   '/signup': typeof SignupIndexRoute
   '/myprofile/edit': typeof AppMyprofileEditRoute
+  '/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/search/$id': typeof AppSearchIdRoute
   '/messages': typeof AppMessagesIndexRoute
   '/myprofile': typeof AppMyprofileIndexRoute
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/signup/profile': typeof SignupProfileRoute
   '/signup/': typeof SignupIndexRoute
   '/_app/myprofile/edit': typeof AppMyprofileEditRoute
+  '/_app/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/_app/search/$id': typeof AppSearchIdRoute
   '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/myprofile/': typeof AppMyprofileIndexRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/signup/profile'
     | '/signup/'
     | '/myprofile/edit'
+    | '/myprofile/settings'
     | '/search/$id'
     | '/messages/'
     | '/myprofile/'
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/signup/profile'
     | '/signup'
     | '/myprofile/edit'
+    | '/myprofile/settings'
     | '/search/$id'
     | '/messages'
     | '/myprofile'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/signup/profile'
     | '/signup/'
     | '/_app/myprofile/edit'
+    | '/_app/myprofile/settings'
     | '/_app/search/$id'
     | '/_app/messages/'
     | '/_app/myprofile/'
@@ -236,6 +248,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMyprofileEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/myprofile/settings': {
+      id: '/_app/myprofile/settings'
+      path: '/myprofile/settings'
+      fullPath: '/myprofile/settings'
+      preLoaderRoute: typeof AppMyprofileSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/search/': {
       id: '/_app/search/'
       path: '/search'
@@ -262,6 +281,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppMyprofileEditRoute: typeof AppMyprofileEditRoute
+  AppMyprofileSettingsRoute: typeof AppMyprofileSettingsRoute
   AppSearchIdRoute: typeof AppSearchIdRoute
   AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppMyprofileIndexRoute: typeof AppMyprofileIndexRoute
@@ -271,6 +291,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppMyprofileEditRoute: AppMyprofileEditRoute,
+  AppMyprofileSettingsRoute: AppMyprofileSettingsRoute,
   AppSearchIdRoute: AppSearchIdRoute,
   AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppMyprofileIndexRoute: AppMyprofileIndexRoute,
