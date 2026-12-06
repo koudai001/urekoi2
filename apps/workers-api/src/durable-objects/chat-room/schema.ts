@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  index,
   integer,
   sqliteTable,
   text,
@@ -19,7 +20,15 @@ export const message = sqliteTable(
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
   },
-  (table) => [uniqueIndex("message_client_id_idx").on(table.clientId)],
+  // 同じ人が同じ clientId で送ったものは1通まで（送り直しを見分ける）
+  (table) => [
+    uniqueIndex("message_sender_client_idx").on(
+      table.senderUserId,
+      table.clientId,
+    ),
+    // 新しい順に、続きから読む用
+    index("message_created_idx").on(table.createdAt, table.id),
+  ],
 );
 
 // 部屋の2人と、それぞれがどこまで読んだか

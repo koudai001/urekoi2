@@ -11,7 +11,17 @@
   "r2_buckets": [
     { "binding": "STORAGE", "bucket_name": "urekoi-prod", "remote": true }
   ],
+  // トークルーム。1つのマッチにつき1つ作る（中に SQLite を持つ）
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  // DO のクラスの登録。SQLite を使う DO として作る（tag は足すたびに v2, v3 と増やす）
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
   "routes": [{ "pattern": "api.urekoi.com", "custom_domain": true }],
+  // シークレットの名前（値は wrangler secret put で入れる）。wrangler types の型にも使う
+  "secrets": {
+    "required": ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "BETTER_AUTH_SECRET"]
+  },
   // 本番用の環境変数（シークレットは wrangler secret で設定する）
   "vars": {
     "WEB_URL": "https://urekoi.com",

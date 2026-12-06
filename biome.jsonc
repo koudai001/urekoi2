@@ -30,6 +30,8 @@
       "!**/routeTree.gen.ts",
       "!**/uniwind-types.d.ts",
       "!**/worker-configuration.d.ts",
+      // drizzle-kit が作る DO のマイグレーション（作るたびに上書きされる）
+      "!**/durable-objects/*/drizzle",
       // Tailwind v4 のディレクティブ（@theme など）を Biome が解釈できないため対象外
       "!apps/web-app/src/globals.css"
     ]

@@ -1,5 +1,9 @@
-import type { R2Bucket } from "@cloudflare/workers-types";
+import type {
+  DurableObjectNamespace,
+  R2Bucket,
+} from "@cloudflare/workers-types";
 import type { EmailSendBinding } from "@urekoi/email";
+import type { ChatRoom } from "./durable-objects/chat-room/chat-room";
 
 /** Cloudflare Workers の env（wrangler.jsonc の vars と secret）。 */
 export interface WorkerEnv {
@@ -17,6 +21,8 @@ export interface WorkerEnv {
   STORAGE: R2Bucket;
   /** 画像を配信するベース URL（本番は R2 の独自ドメイン）。 */
   IMAGE_BASE_URL: string;
+  /** トークルームの DO。1つのマッチにつき1つ。 */
+  CHAT_ROOM: DurableObjectNamespace<ChatRoom>;
   /** ローカルの SMTP（Mailpit）のホスト。 */
   SMTP_HOST?: string;
   /** ローカルの SMTP（Mailpit）のポート。 */
