@@ -4,4 +4,5 @@ export const queryKeys = {
   profile: (id: number) => ["profile", id] as const,
   search: ["search"] as const,
   receivedLikes: ["likes", "received"] as const,
+  matches: ["matches"] as const,
 };

@@ -22,6 +22,14 @@ export const relations = defineRelations(schema, (r) => ({
       to: [r.like.toUserId, r.like.fromUserId],
     }),
   },
+  userMatch: {
+    // 相手のプロフィール（user_match.partnerUserId = profile.userId）
+    partnerProfile: r.one.profile({
+      from: r.userMatch.partnerUserId,
+      to: r.profile.userId,
+      optional: false,
+    }),
+  },
   profileImage: {
     profile: r.one.profile({
       from: r.profileImage.profileId,

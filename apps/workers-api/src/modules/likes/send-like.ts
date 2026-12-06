@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
 import { and, eq } from "drizzle-orm";
-import { like, match, profile } from "../../db/schema";
+import { like, match, profile, userMatch } from "../../db/schema";
 import { ErrorCodes, errorBody } from "../_shared/errors";
 import { createApiApp, jsonError } from "../_shared/openapi";
 import { isSqliteBusyError, withBusyRetry } from "../_shared/sqlite-error";
@@ -98,6 +98,18 @@ export function sendLikeRoute() {
                 and(eq(match.user1Id, user1Id), eq(match.user2Id, user2Id)),
               )
               .limit(1);
+            // それぞれから見たマッチの行を作る（一覧はこれを読む）
+            await tx
+              .insert(userMatch)
+              .values([
+                { userId, matchId: matched.id, partnerUserId: toUserId },
+                {
+                  userId: toUserId,
+                  matchId: matched.id,
+                  partnerUserId: userId,
+                },
+              ])
+              .onConflictDoNothing();
             return { kind: "matched", matchId: matched.id } as const;
           },
           { behavior: "immediate" },

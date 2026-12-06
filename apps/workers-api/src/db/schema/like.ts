@@ -26,8 +26,8 @@ export const like = sqliteTable(
   (table) => [
     // 同じ相手には1回まで
     uniqueIndex("like_from_to_idx").on(table.fromUserId, table.toUserId),
-    // もらったいいねを探す用
-    index("like_to_idx").on(table.toUserId),
+    // もらったいいねを、新しい順に続きから読む用
+    index("like_to_created_idx").on(table.toUserId, table.createdAt, table.id),
     // 自分にはいいねできない
     check("like_no_self", sql`${table.fromUserId} <> ${table.toUserId}`),
   ],

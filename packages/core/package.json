@@ -9,17 +9,20 @@
     "./assets/*": "./assets/*",
     "./domain/*": "./src/domain/*.ts",
     "./labels/*": "./src/labels/*.ts",
+    "./lib/*": "./src/lib/*.ts",
     "./theme.css": "./src/theme.css"
   },
   "scripts": {
     "typecheck": "tsc",
     "lint": "biome check src",
-    "lint:fix": "biome check --write src"
+    "lint:fix": "biome check --write src",
+    "test": "vitest run"
   },
   "dependencies": {
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
