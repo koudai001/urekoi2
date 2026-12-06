@@ -2,31 +2,11 @@ import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "../../app";
-import { profile, profileImage, user } from "../../db/schema";
+import { profile, profileImage } from "../../db/schema";
+import { createUserWithProfile } from "../../test/factories";
 import { createTestApp } from "../../test/test-app";
 import { authHeaders } from "../../test/test-auth";
 import type { TestDb } from "../../test/test-db";
-
-// ユーザーとプロフィールを DB に直接作る（作った順に新しくなる）
-async function createUserWithProfile(
-  db: TestDb,
-  nickname: string,
-): Promise<string> {
-  const id = crypto.randomUUID();
-  await db.insert(user).values({
-    id,
-    name: nickname,
-    email: `test-${id}@test.example.com`,
-  });
-  await db.insert(profile).values({
-    userId: id,
-    nickname,
-    gender: "female",
-    birthdate: "1980-01-01",
-    prefectureCode: 13,
-  });
-  return id;
-}
 
 let client: ReturnType<typeof testClient<AppType>>;
 let db: TestDb;
@@ -38,9 +18,13 @@ let newerId: string;
 beforeEach(async () => {
   const created = await createTestApp();
   db = created.db;
-  myId = await createUserWithProfile(db, "自分");
-  olderId = await createUserWithProfile(db, "相手A");
-  newerId = await createUserWithProfile(db, "相手B");
+  myId = await createUserWithProfile(db, "自分", { birthdate: "1980-01-01" });
+  olderId = await createUserWithProfile(db, "相手A", {
+    birthdate: "1980-01-01",
+  });
+  newerId = await createUserWithProfile(db, "相手B", {
+    birthdate: "1980-01-01",
+  });
   client = testClient(
     created.app,
     { IMAGE_BASE_URL: "https://img.test" },

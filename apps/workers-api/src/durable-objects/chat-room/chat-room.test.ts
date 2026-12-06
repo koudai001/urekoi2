@@ -50,7 +50,7 @@ describe("ChatRoom", () => {
     });
   });
 
-  describe("read_state", () => {
+  describe("ensureReadStates", () => {
     it("2人を登録すると、read_state に2行でき、既読の位置は 0", async () => {
       const stub = env.CHAT_ROOM.getByName("1");
 
@@ -70,9 +70,21 @@ describe("ChatRoom", () => {
 
       expect(await readReadStates(stub)).toHaveLength(2);
     });
+
+    it("同時に ensureReadStates を呼んでも、2行のまま", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+
+      await Promise.all(
+        Array.from({ length: 10 }, () =>
+          stub.ensureReadStates(["user-a", "user-b"]),
+        ),
+      );
+
+      expect(await readReadStates(stub)).toHaveLength(2);
+    });
   });
 
-  describe("メッセージを送る", () => {
+  describe("sendMessage", () => {
     it("送ると保存され、送ったメッセージが返る", async () => {
       const stub = env.CHAT_ROOM.getByName("1");
 
@@ -88,9 +100,78 @@ describe("ChatRoom", () => {
       });
       expect(await readMessages(stub)).toEqual([result.message]);
     });
+
+    describe("再送", () => {
+      it("再送しても、二重に保存されない", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+        const input = {
+          senderUserId: "user-a",
+          body: "こんにちは",
+          clientId: "c1",
+        };
+
+        const first = await stub.sendMessage(input);
+        const resent = await stub.sendMessage(input);
+
+        expect(resent).toEqual({ created: false, message: first.message });
+        expect(await readMessages(stub)).toHaveLength(1);
+      });
+
+      it("相手が同じ clientId で送っても、再送とは見なさない", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+
+        await stub.sendMessage({
+          senderUserId: "user-a",
+          body: "わたしから",
+          clientId: "c1",
+        });
+        const fromPartner = await stub.sendMessage({
+          senderUserId: "user-b",
+          body: "あいてから",
+          clientId: "c1",
+        });
+
+        expect(fromPartner.created).toBe(true);
+        expect((await readMessages(stub)).map((m) => m.body)).toEqual([
+          "わたしから",
+          "あいてから",
+        ]);
+      });
+    });
+
+    describe("同時に送ったとき", () => {
+      it("同じ人が同じ clientId で同時に再送しても、1通だけ保存される", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+        const input = {
+          senderUserId: "user-a",
+          body: "こんにちは",
+          clientId: "c1",
+        };
+
+        const results = await Promise.all(
+          Array.from({ length: 10 }, () => stub.sendMessage(input)),
+        );
+
+        expect(results.filter((r) => r.created)).toHaveLength(1);
+        expect(new Set(results.map((r) => r.message.id)).size).toBe(1);
+        expect(await readMessages(stub)).toHaveLength(1);
+      });
+
+      it("ちがうメッセージを同時に送っても、全部保存され、id が重ならない", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+
+        const results = await Promise.all(
+          Array.from({ length: 10 }, (_, i) => send(stub, `${i + 1}通目`)),
+        );
+
+        expect(results.every((r) => r.created)).toBe(true);
+        expect(new Set(results.map((r) => r.message.id)).size).toBe(10);
+        expect(await readMessages(stub)).toHaveLength(10);
+      });
+    });
   });
 
-  describe("メッセージを読む", () => {
+  describe("listMessages", () => {
     it("まだメッセージがなければ、空で、続きもない", async () => {
       const stub = env.CHAT_ROOM.getByName("1");
 
@@ -125,44 +206,6 @@ describe("ChatRoom", () => {
       });
       expect(second.messages.map((m) => m.body)).toEqual(["1通目"]);
       expect(second.nextCursor).toBeNull();
-    });
-  });
-
-  describe("再送", () => {
-    it("再送しても、二重に保存されない", async () => {
-      const stub = env.CHAT_ROOM.getByName("1");
-      const input = {
-        senderUserId: "user-a",
-        body: "こんにちは",
-        clientId: "c1",
-      };
-
-      const first = await stub.sendMessage(input);
-      const resent = await stub.sendMessage(input);
-
-      expect(resent).toEqual({ created: false, message: first.message });
-      expect(await readMessages(stub)).toHaveLength(1);
-    });
-
-    it("相手が同じ clientId で送っても、再送とは見なさない", async () => {
-      const stub = env.CHAT_ROOM.getByName("1");
-
-      await stub.sendMessage({
-        senderUserId: "user-a",
-        body: "わたしから",
-        clientId: "c1",
-      });
-      const fromPartner = await stub.sendMessage({
-        senderUserId: "user-b",
-        body: "あいてから",
-        clientId: "c1",
-      });
-
-      expect(fromPartner.created).toBe(true);
-      expect((await readMessages(stub)).map((m) => m.body)).toEqual([
-        "わたしから",
-        "あいてから",
-      ]);
     });
   });
 
