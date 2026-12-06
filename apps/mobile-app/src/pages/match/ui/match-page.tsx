@@ -43,8 +43,10 @@ export function MatchPage() {
           source={partnerImageUrl ?? getDummyImage(Number(partnerId))}
           className="-ml-4 size-32 rounded-full border-4 border-amber-400"
         />
-        <View className="absolute left-1/2 -ml-5.5 size-11 items-center justify-center rounded-full bg-primary">
-          <Icon as={Heart} className="size-5 text-white" fill="white" />
+        <View className="absolute inset-0 items-center justify-center">
+          <View className="size-11 items-center justify-center rounded-full bg-primary">
+            <Icon as={Heart} className="size-5 text-white" fill="white" />
+          </View>
         </View>
       </View>
 

@@ -55,12 +55,20 @@ const stats: {
   },
 ];
 
-const menuItems: { label: string; icon: LucideIcon }[] = [
+const menuItems: {
+  label: string;
+  icon: LucideIcon;
+  onPress?: () => void;
+}[] = [
   { label: myprofileLabel.menu.premium, icon: Star },
   { label: myprofileLabel.menu.footprints, icon: Clock },
   { label: myprofileLabel.menu.likesSent, icon: Heart },
   { label: myprofileLabel.menu.help, icon: CircleHelp },
-  { label: myprofileLabel.menu.settings, icon: Settings },
+  {
+    label: myprofileLabel.menu.settings,
+    icon: Settings,
+    onPress: () => router.push("/settings"),
+  },
 ];
 
 // マイページ。上にプロフィールのカード、下にメニューを並べる
@@ -150,10 +158,11 @@ export function MyprofilePage() {
       </Card>
 
       <Card className="gap-0 overflow-hidden border-0 py-0 shadow-none">
-        {menuItems.map(({ label, icon }, i) => (
+        {menuItems.map(({ label, icon, onPress }, i) => (
           <Pressable
             key={label}
             accessibilityRole="button"
+            onPress={onPress}
             className={cn(
               "flex-row items-center gap-3 px-5 py-3",
               i > 0 && "border-t border-border",

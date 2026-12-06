@@ -47,12 +47,20 @@ const stats: {
   },
 ];
 
-const menuItems: { label: string; icon: LucideIcon }[] = [
+const menuItems: {
+  label: string;
+  icon: LucideIcon;
+  to?: "/myprofile/settings";
+}[] = [
   { label: myprofileLabel.menu.premium, icon: Star },
   { label: myprofileLabel.menu.footprints, icon: Clock },
   { label: myprofileLabel.menu.likesSent, icon: Heart },
   { label: myprofileLabel.menu.help, icon: CircleHelp },
-  { label: myprofileLabel.menu.settings, icon: Settings },
+  {
+    label: myprofileLabel.menu.settings,
+    icon: Settings,
+    to: "/myprofile/settings",
+  },
 ];
 
 // マイページ。上にプロフィールのカード、下にメニューを並べる
@@ -122,20 +130,33 @@ export function MyprofilePage() {
       </section>
 
       <ul className="mt-4 divide-y divide-border/50 overflow-hidden rounded-3xl border border-border/50 shadow-sm">
-        {menuItems.map(({ label, icon: Icon }) => (
-          <li key={label}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-4 px-5 py-4 text-left"
-            >
+        {menuItems.map(({ label, icon: Icon, to }) => {
+          const className =
+            "flex w-full items-center gap-4 px-5 py-4 text-left";
+          const content = (
+            <>
               <span className="flex size-10 items-center justify-center rounded-xl bg-muted/50">
                 <Icon className="size-5" />
               </span>
               <span className="flex-1 font-medium">{label}</span>
               <ChevronRight className="size-5 text-muted-foreground" />
-            </button>
-          </li>
-        ))}
+            </>
+          );
+          // 行き先がある項目だけリンクにする。ほかはまだ機能がない
+          return (
+            <li key={label}>
+              {to ? (
+                <Link to={to} className={className}>
+                  {content}
+                </Link>
+              ) : (
+                <button type="button" className={className}>
+                  {content}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );
