@@ -209,6 +209,44 @@ describe("ChatRoom", () => {
     });
   });
 
+  describe("markRead", () => {
+    it("メッセージが3通あるとき、その人の既読の位置が3通目の id になる", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+      await stub.ensureReadStates(["user-a", "user-b"]);
+      await send(stub, "1通目");
+      await send(stub, "2通目");
+      const third = await send(stub, "3通目");
+
+      const result = await stub.markRead("user-b");
+
+      expect(result).toEqual({ lastReadMessageId: third.message.id });
+      expect(await readReadStates(stub)).toContainEqual({
+        userId: "user-b",
+        lastReadMessageId: third.message.id,
+      });
+    });
+
+    it("相手の既読の位置は変わらない", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+      await stub.ensureReadStates(["user-a", "user-b"]);
+      await send(stub, "1通目");
+
+      await stub.markRead("user-b");
+
+      expect(await readReadStates(stub)).toContainEqual({
+        userId: "user-a",
+        lastReadMessageId: 0,
+      });
+    });
+
+    it("メッセージがなければ、0 のまま", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+      await stub.ensureReadStates(["user-a", "user-b"]);
+
+      expect(await stub.markRead("user-b")).toEqual({ lastReadMessageId: 0 });
+    });
+  });
+
   describe("永続化", () => {
     it("再起動しても、マイグレーションでエラーにならず、データが残る", async () => {
       const stub = env.CHAT_ROOM.getByName("1");

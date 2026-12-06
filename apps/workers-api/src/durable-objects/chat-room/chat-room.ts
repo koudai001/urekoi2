@@ -75,6 +75,21 @@ export class ChatRoom extends DurableObject<WorkerEnv> {
     return { messages: items, nextCursor };
   }
 
+  // その人の既読の位置を、トークルームの一番新しいメッセージまで進め、進めた位置を返す
+  async markRead(userId: string) {
+    const [latest] = await this.db
+      .select({ id: message.id })
+      .from(message)
+      .orderBy(desc(message.id))
+      .limit(1);
+    const lastReadMessageId = latest?.id ?? 0;
+    await this.db
+      .update(readState)
+      .set({ lastReadMessageId })
+      .where(eq(readState.userId, userId));
+    return { lastReadMessageId };
+  }
+
   // テーブルを用意する（もう当たっていれば、確かめるだけ）
   private async migrate() {
     await migrate(this.db, migrations);
