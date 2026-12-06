@@ -10,6 +10,8 @@ const testEnv: NodeJS.ProcessEnv = {
   EMAIL_PROVIDER: "smtp",
   EMAIL_FROM: "熟恋 <no-reply@test.example.com>",
   IMAGE_BASE_URL: "https://img.test",
+  SMTP_HOST: "127.0.0.1",
+  SMTP_PORT: "1800",
   DATABASE_URL: "file:./local.db",
   DATABASE_AUTH_TOKEN: "",
   BETTER_AUTH_SECRET: "local-dev-secret",

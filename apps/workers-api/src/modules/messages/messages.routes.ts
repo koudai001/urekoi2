@@ -1,6 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { AuthedEnv } from "../_shared/context";
 import { requireAuth } from "../_shared/require-auth";
+import { connectChatRoomRoute } from "./connect-chat-room";
 import { listMessagesRoute } from "./list-messages";
 import { markReadRoute } from "./mark-read";
 import { sendMessageRoute } from "./send-message";
@@ -11,5 +12,6 @@ export function messagesRoutes() {
     .use(requireAuth)
     .route("/", listMessagesRoute())
     .route("/", sendMessageRoute())
-    .route("/", markReadRoute());
+    .route("/", markReadRoute())
+    .route("/", connectChatRoomRoute());
 }

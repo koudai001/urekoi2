@@ -28,7 +28,10 @@
     "BETTER_AUTH_URL": "https://api.urekoi.com",
     "EMAIL_PROVIDER": "cloudflare",
     "EMAIL_FROM": "熟恋 <no-reply@urekoi.com>",
-    "IMAGE_BASE_URL": "https://img.urekoi.com"
+    "IMAGE_BASE_URL": "https://img.urekoi.com",
+    // 手元でメールを送るときの SMTP（本番は使わないので空。手元では .env の値が入る）
+    "SMTP_HOST": "",
+    "SMTP_PORT": ""
   },
   "observability": {
     "enabled": true

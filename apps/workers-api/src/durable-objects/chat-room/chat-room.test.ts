@@ -1,9 +1,10 @@
 import { evictDurableObject, reset, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/durable-sqlite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeCursor } from "../../modules/_shared/paginate";
 import type { ChatRoom } from "./chat-room";
+import { USER_ID_HEADER } from "./headers";
 import { message, readState } from "./schema";
 
 // テストごとに、DO の中身を消す（ほかのテストのデータとまざらないように）
@@ -16,6 +17,21 @@ function send(stub: DurableObjectStub<ChatRoom>, body: string) {
     body,
     clientId: crypto.randomUUID(),
   });
+}
+
+// userId として部屋に WebSocket でつなぎ、届いたものを順にためる
+async function openSocket(stub: DurableObjectStub, userId: string) {
+  const res = await stub.fetch("http://chat-room/", {
+    headers: { Upgrade: "websocket", [USER_ID_HEADER]: userId },
+  });
+  const ws = res.webSocket;
+  if (ws === null) throw new Error("つなげませんでした");
+  ws.accept();
+  const received: unknown[] = [];
+  ws.addEventListener("message", (event) => {
+    received.push(JSON.parse(event.data as string));
+  });
+  return { ws, received };
 }
 
 // 部屋の SQLite にある read_state を、user_id の順で読む
@@ -47,6 +63,49 @@ describe("ChatRoom", () => {
       });
 
       expect(rows).toEqual({ messages: [], readStates: [] });
+    });
+  });
+
+  describe("fetch（WebSocket）", () => {
+    // トークルームにリクエストを送る（WebSocket でつなぐときは Upgrade を付ける）
+    function connect(stub: DurableObjectStub, headers: HeadersInit) {
+      return stub.fetch("http://chat-room/", { headers });
+    }
+
+    it("user id を付けてつなぐと 101 が返り、接続に誰のものかが付いている", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+
+      const res = await connect(stub, {
+        Upgrade: "websocket",
+        [USER_ID_HEADER]: "user-a",
+      });
+
+      expect(res.status).toBe(101);
+      expect(res.webSocket).not.toBeNull();
+      res.webSocket?.accept();
+
+      const attachments = await runInDurableObject(stub, (_room, state) =>
+        state.getWebSockets().map((ws) => ws.deserializeAttachment()),
+      );
+      expect(attachments).toEqual([{ userId: "user-a" }]);
+
+      res.webSocket?.close();
+    });
+
+    it("WebSocket でないリクエストは 426", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+
+      const res = await connect(stub, { [USER_ID_HEADER]: "user-a" });
+
+      expect(res.status).toBe(426);
+    });
+
+    it("user id がなければ 400", async () => {
+      const stub = env.CHAT_ROOM.getByName("1");
+
+      const res = await connect(stub, { Upgrade: "websocket" });
+
+      expect(res.status).toBe(400);
     });
   });
 
@@ -136,6 +195,56 @@ describe("ChatRoom", () => {
           "わたしから",
           "あいてから",
         ]);
+      });
+    });
+
+    describe("WebSocket で届ける", () => {
+      it("送ると、送った人には me、相手には partner として届く", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+        const a = await openSocket(stub, "user-a");
+        const b = await openSocket(stub, "user-b");
+
+        const { message: saved } = await send(stub, "こんにちは");
+
+        const expected = (from: "me" | "partner") => ({
+          type: "message",
+          message: {
+            id: saved.id,
+            from,
+            body: "こんにちは",
+            createdAt: saved.createdAt.toISOString(),
+          },
+        });
+        await vi.waitFor(() => {
+          expect(a.received).toEqual([expected("me")]);
+          expect(b.received).toEqual([expected("partner")]);
+        });
+        a.ws.close();
+        b.ws.close();
+      });
+
+      it("再送では届かない", async () => {
+        const stub = env.CHAT_ROOM.getByName("1");
+        const b = await openSocket(stub, "user-b");
+        const input = {
+          senderUserId: "user-a",
+          body: "1通目",
+          clientId: "c1",
+        };
+
+        await stub.sendMessage(input);
+        await stub.sendMessage(input);
+        // 再送のあとに別のメッセージを送り、届いたのが1通目と2通目だけなら、再送は届いていない
+        await send(stub, "2通目");
+
+        await vi.waitFor(() => {
+          expect(
+            b.received.map(
+              (r) => (r as { message: { body: string } }).message.body,
+            ),
+          ).toEqual(["1通目", "2通目"]);
+        });
+        b.ws.close();
       });
     });
 

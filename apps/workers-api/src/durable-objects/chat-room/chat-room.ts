@@ -9,6 +9,7 @@ import {
 } from "../../modules/_shared/paginate";
 import type { WorkerEnv } from "../../worker-env";
 import migrations from "./drizzle/migrations";
+import { USER_ID_HEADER } from "./headers";
 import { message, readState } from "./schema";
 
 // トークルーム。1つのマッチにつき1つ。メッセージと既読は、この DO の SQLite に置く
@@ -22,6 +23,40 @@ export class ChatRoom extends DurableObject<WorkerEnv> {
     ctx.blockConcurrencyWhile(async () => {
       await this.migrate();
     });
+  }
+
+  // WebSocket の接続を受け付ける（Hibernation API。やりとりがない間は DO が寝られる）
+  async fetch(request: Request) {
+    if (request.headers.get("Upgrade") !== "websocket") {
+      return new Response("WebSocket だけ受け付けます", { status: 426 });
+    }
+    const userId = request.headers.get(USER_ID_HEADER);
+    if (userId === null) {
+      return new Response("user id がありません", { status: 400 });
+    }
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    // この接続が誰のものか（寝て起きても残る）。流すときに me か partner かを決めるのに使う
+    server.serializeAttachment({ userId });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // 相手が切ったら、こちらも閉じる（もう閉じていれば何もしない）
+  async webSocketClose(ws: WebSocket) {
+    try {
+      ws.close(1000, "閉じました");
+    } catch {
+      // もう閉じている
+    }
+  }
+
+  // 通信のエラーなら、接続を閉じる（アプリはつなぎ直す）
+  async webSocketError(ws: WebSocket) {
+    try {
+      ws.close(1011, "通信のエラー");
+    } catch {
+      // もう閉じている
+    }
   }
 
   // 部屋の2人の read_state を用意する（もうあれば何もしない）。部屋を使う API が、当事者か確かめてから毎回先に呼ぶ
@@ -43,7 +78,11 @@ export class ChatRoom extends DurableObject<WorkerEnv> {
       .values(input)
       .onConflictDoNothing()
       .returning();
-    if (created !== undefined) return { message: created, created: true };
+    if (created !== undefined) {
+      // 新しく保存できたときだけ、つないでいる人に流す（再送では流さない）
+      this.broadcastMessage(created);
+      return { message: created, created: true };
+    }
 
     const [existing] = await this.db
       .select()
@@ -88,6 +127,28 @@ export class ChatRoom extends DurableObject<WorkerEnv> {
       .set({ lastReadMessageId })
       .where(eq(readState.userId, userId));
     return { lastReadMessageId };
+  }
+
+  // つないでいる全員にメッセージを流す。送った人の接続には me、相手の接続には partner として送る
+  private broadcastMessage(saved: typeof message.$inferSelect) {
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        const { userId } = ws.deserializeAttachment() as { userId: string };
+        ws.send(
+          JSON.stringify({
+            type: "message",
+            message: {
+              id: saved.id,
+              from: userId === saved.senderUserId ? "me" : "partner",
+              body: saved.body,
+              createdAt: saved.createdAt.toISOString(),
+            },
+          }),
+        );
+      } catch {
+        // 切れかけの接続や名札のない接続には送れない。保存は済んでいるので、ほかの接続には送り続ける
+      }
+    }
   }
 
   // テーブルを用意する（もう当たっていれば、確かめるだけ）

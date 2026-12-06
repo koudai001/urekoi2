@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { formatListTime } from "@urekoi/core/lib/format-time";
 import { cn } from "cn";
 import type { InferResponseType } from "hono/client";
@@ -18,15 +19,17 @@ function statusText(match: Match) {
   return "メッセージが届いてます";
 }
 
-// メッセージの一覧の1人分。左に丸い写真、真ん中に名前と状態、右に時刻と未読の数
+// メッセージの一覧の1人分。左に丸い写真、真ん中に名前と状態、右に時刻と未読の数。押すとトークへ
 export function MatchRow({ match }: { match: Match }) {
   const { partner, unreadCount } = match;
   const hasUnread = unreadCount > 0;
 
   return (
-    <div
+    <Link
+      to="/messages/$matchId"
+      params={{ matchId: match.id }}
       className={cn(
-        "flex items-center gap-4 border-b border-border/50 px-4 py-3",
+        "flex cursor-pointer items-center gap-4 border-b border-border/50 px-4 py-3",
         // 未読がある行は、左に赤い線を引く
         hasUnread && "border-l-4 border-l-error",
       )}
@@ -52,6 +55,6 @@ export function MatchRow({ match }: { match: Match }) {
           {formatListTime(new Date(match.lastActivityAt))}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }

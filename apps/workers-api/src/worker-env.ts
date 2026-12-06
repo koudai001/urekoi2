@@ -1,7 +1,3 @@
-import type {
-  DurableObjectNamespace,
-  R2Bucket,
-} from "@cloudflare/workers-types";
 import type { EmailSendBinding } from "@urekoi/email";
 import type { ChatRoom } from "./durable-objects/chat-room/chat-room";
 

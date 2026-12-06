@@ -17,7 +17,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".expo/types/**/*.ts",
-    "expo-env.d.ts"
+    "expo-env.d.ts",
+    "../workers-api/worker-configuration.d.ts"
   ],
   "exclude": ["node_modules", "example"]
 }
