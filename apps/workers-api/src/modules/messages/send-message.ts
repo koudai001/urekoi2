@@ -1,10 +1,10 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
 import { and, eq, sql } from "drizzle-orm";
-import { userMatch } from "../../db/schema";
+import { message, userMatch } from "../../db/schema";
 import { ErrorCodes, errorBody } from "../_shared/errors";
 import { createApiApp, jsonError } from "../_shared/openapi";
-import { openChatRoom } from "./chat-room-access";
+import { isSqliteBusyError, withBusyRetry } from "../_shared/sqlite-error";
 
 // パス（/api/matches/:matchId/messages）。matchId は正の整数
 const RequestParamsSchema = z.object({
@@ -40,6 +40,7 @@ const route = createRoute({
     },
     400: jsonError("本文が空、または長すぎる"),
     404: jsonError("マッチがない、または当事者ではない"),
+    409: jsonError("混み合っている"),
     500: jsonError("内部エラー"),
   },
 });
@@ -52,65 +53,119 @@ export function sendMessageRoute() {
     const input = c.req.valid("json");
 
     try {
-      // 当事者でなければ、マッチがあることも知らせない
-      const opened = await openChatRoom({
-        db,
-        chatRooms: c.env.CHAT_ROOM,
-        userId,
-        matchId,
+      // 当事者か（自分の user_match があるか）。相手の user id もここでわかる
+      const mine = await db.query.userMatch.findFirst({
+        where: { userId, matchId },
       });
-      if (opened === undefined) {
+      if (mine === undefined) {
         return c.json(
           errorBody(ErrorCodes.notFound, "トークが見つかりません"),
           404,
         );
       }
 
-      const { message, created } = await opened.room.sendMessage({
-        senderUserId: userId,
-        body: input.body,
-        clientId: input.clientId,
+      // 保存と、一覧の写し（user_match）の更新を、まとめて1つのトランザクションで
+      const result = await withBusyRetry(() =>
+        db.transaction(
+          async (tx) => {
+            const [created] = await tx
+              .insert(message)
+              .values({
+                matchId,
+                senderUserId: userId,
+                body: input.body,
+                clientId: input.clientId,
+              })
+              .onConflictDoNothing()
+              .returning();
+            if (created === undefined) {
+              // 同じ人の同じ clientId の送り直し。前に保存したものを返す（未読は増やさない）
+              const [existing] = await tx
+                .select()
+                .from(message)
+                .where(
+                  and(
+                    eq(message.matchId, matchId),
+                    eq(message.senderUserId, userId),
+                    eq(message.clientId, input.clientId),
+                  ),
+                );
+              return { kind: "resent", message: existing } as const;
+            }
+
+            const activity = {
+              lastActivityAt: created.createdAt,
+              lastSenderUserId: userId,
+            };
+            // 自分の行：最後の時刻・最後に送った人
+            await tx
+              .update(userMatch)
+              .set(activity)
+              .where(
+                and(
+                  eq(userMatch.userId, userId),
+                  eq(userMatch.matchId, matchId),
+                ),
+              );
+            // 相手の行：上の2つと、未読 +1
+            await tx
+              .update(userMatch)
+              .set({
+                ...activity,
+                unreadCount: sql`${userMatch.unreadCount} + 1`,
+              })
+              .where(
+                and(
+                  eq(userMatch.userId, mine.partnerUserId),
+                  eq(userMatch.matchId, matchId),
+                ),
+              );
+            return { kind: "created", message: created } as const;
+          },
+          { behavior: "immediate" },
+        ),
+      )
+        // やり直しても混み合っていたら、409 にする
+        .catch((error: unknown) => {
+          if (isSqliteBusyError(error)) return { kind: "busy" } as const;
+          throw error;
+        });
+
+      if (result.kind === "busy") {
+        return c.json(
+          errorBody(
+            ErrorCodes.conflict,
+            "混み合っています。もう一度お試しください",
+          ),
+          409,
+        );
+      }
+
+      const saved = result.message;
+      const toResponse = (from: "me" | "partner") => ({
+        id: saved.id,
+        from,
+        body: saved.body,
+        createdAt: saved.createdAt.toISOString(),
       });
 
-      // 新しく保存できたときだけ、一覧の写し（user_match）を更新する。再送で未読を二重に増やさない
-      if (created) {
-        const activity = {
-          lastActivityAt: message.createdAt,
-          lastSenderUserId: userId,
-        };
-        await db.batch([
-          // 自分の行：最後の時刻・最後に送った人
-          db
-            .update(userMatch)
-            .set(activity)
-            .where(
-              and(eq(userMatch.userId, userId), eq(userMatch.matchId, matchId)),
-            ),
-          // 相手の行：上の2つと、未読 +1
-          db
-            .update(userMatch)
-            .set({
-              ...activity,
-              unreadCount: sql`${userMatch.unreadCount} + 1`,
-            })
-            .where(
-              and(
-                eq(userMatch.userId, opened.partnerUserId),
-                eq(userMatch.matchId, matchId),
-              ),
-            ),
+      // 新しく保存できたら、2人の UserSocket に知らせる。届かなくても、保存は済んでいるので成功として返す
+      if (result.kind === "created") {
+        await Promise.allSettled([
+          c.env.USER_SOCKET.getByName(userId).notify({
+            type: "message",
+            matchId,
+            message: toResponse("me"),
+          }),
+          c.env.USER_SOCKET.getByName(mine.partnerUserId).notify({
+            type: "message",
+            matchId,
+            message: toResponse("partner"),
+          }),
         ]);
       }
 
-      return c.json(
-        {
-          id: message.id,
-          from: "me" as const,
-          body: message.body,
-          createdAt: message.createdAt.toISOString(),
-        },
-        201,
-      );
+      return c.json(toResponse("me"), 201);
     } catch (err) {
       logger.error("メッセージの送信に失敗", { error: err, userId, matchId });
       return c.json(

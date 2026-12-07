@@ -10,6 +10,7 @@ import { matchesRoutes } from "./modules/matches/matches.routes";
 import { messagesRoutes } from "./modules/messages/messages.routes";
 import { myprofileRoutes } from "./modules/myprofile/myprofile.routes";
 import { profilesRoutes } from "./modules/profiles/profiles.routes";
+import { realtimeRoutes } from "./modules/realtime/realtime.routes";
 import { searchRoutes } from "./modules/search/search.routes";
 
 interface AppDeps {
@@ -36,7 +37,8 @@ export function createApp({ config, db, auth }: AppDeps) {
     .route("/matches/:matchId/messages", messagesRoutes())
     .route("/myprofile", myprofileRoutes())
     .route("/profiles", profilesRoutes())
-    .route("/search", searchRoutes());
+    .route("/search", searchRoutes())
+    .route("/ws", realtimeRoutes());
 
   api.doc("/doc", {
     openapi: "3.0.0",

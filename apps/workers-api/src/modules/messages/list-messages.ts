@@ -1,9 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
+import type { SQL } from "drizzle-orm";
 import { ErrorCodes, errorBody } from "../_shared/errors";
 import { createApiApp, jsonError } from "../_shared/openapi";
-import { decodeCursor } from "../_shared/paginate";
-import { openChatRoom } from "./chat-room-access";
+import { afterCursor, decodeCursor, paginate } from "../_shared/paginate";
 
 // 1 回に返す件数（既定と上限）
 const DEFAULT_LIMIT = 30;
@@ -69,24 +69,34 @@ export function listMessagesRoute() {
     }
 
     try {
-      // 当事者でなければ、マッチがあることも知らせない
-      const opened = await openChatRoom({
-        db,
-        chatRooms: c.env.CHAT_ROOM,
-        userId,
-        matchId,
+      // 当事者か（自分の user_match があるか）。ちがえば、マッチがあることも知らせない
+      const mine = await db.query.userMatch.findFirst({
+        where: { userId, matchId },
       });
-      if (opened === undefined) {
+      if (mine === undefined) {
         return c.json(
           errorBody(ErrorCodes.notFound, "トークが見つかりません"),
           404,
         );
       }
 
-      const { messages, nextCursor } = await opened.room.listMessages({
-        limit,
-        cursor,
+      // このマッチのメッセージを、新しい順に、前ページの続きから読む。次ページの有無を判定するため 1 件多く取る
+      const rows = await db.query.message.findMany({
+        where: {
+          matchId,
+          RAW:
+            cursor === undefined
+              ? undefined
+              : (t) => afterCursor(cursor, t.createdAt, t.id) as SQL,
+        },
+        orderBy: { createdAt: "desc", id: "desc" },
+        limit: limit + 1,
       });
+      const { items: messages, nextCursor } = paginate(
+        rows,
+        limit,
+        (r) => r.createdAt,
+      );
 
       return c.json(
         {

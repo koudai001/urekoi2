@@ -29,3 +29,5 @@ export default {
 export type { AppType } from "./app";
 // トークルームの DO（wrangler.jsonc の durable_objects で使う）
 export { ChatRoom } from "./durable-objects/chat-room/chat-room";
+// ユーザーごとの WebSocket の DO（wrangler.jsonc の durable_objects で使う）
+export { UserSocket } from "./durable-objects/user-socket/user-socket";

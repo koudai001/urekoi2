@@ -1,10 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import * as logger from "@urekoi/logger";
-import { and, eq } from "drizzle-orm";
-import { userMatch } from "../../db/schema";
+import { and, desc, eq } from "drizzle-orm";
+import { message, userMatch } from "../../db/schema";
 import { ErrorCodes, errorBody } from "../_shared/errors";
 import { createApiApp, jsonError } from "../_shared/openapi";
-import { openChatRoom } from "./chat-room-access";
 
 // パス（/api/matches/:matchId/messages/read）。matchId は正の整数
 const RequestParamsSchema = z.object({
@@ -38,26 +37,28 @@ export function markReadRoute() {
     const { matchId } = c.req.valid("param");
 
     try {
-      // 当事者でなければ、マッチがあることも知らせない
-      const opened = await openChatRoom({
-        db,
-        chatRooms: c.env.CHAT_ROOM,
-        userId,
-        matchId,
+      // 当事者か（自分の user_match があるか）。ちがえば、マッチがあることも知らせない
+      const mine = await db.query.userMatch.findFirst({
+        where: { userId, matchId },
       });
-      if (opened === undefined) {
+      if (mine === undefined) {
         return c.json(
           errorBody(ErrorCodes.notFound, "トークが見つかりません"),
           404,
         );
       }
 
-      const { lastReadMessageId } = await opened.room.markRead(userId);
-
-      // 一覧の写し（user_match）の、自分の未読を 0 に戻す
+      // このマッチの一番新しいメッセージまで既読にし、未読を 0 に戻す
+      const [latest] = await db
+        .select({ id: message.id })
+        .from(message)
+        .where(eq(message.matchId, matchId))
+        .orderBy(desc(message.id))
+        .limit(1);
+      const lastReadMessageId = latest?.id ?? 0;
       await db
         .update(userMatch)
-        .set({ unreadCount: 0 })
+        .set({ lastReadMessageId, unreadCount: 0 })
         .where(
           and(eq(userMatch.userId, userId), eq(userMatch.matchId, matchId)),
         );

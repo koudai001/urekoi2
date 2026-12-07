@@ -31,8 +31,10 @@ export const userMatch = sqliteTable(
     lastActivityAt: integer("last_activity_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
-    // 未読の数（正しい値はトークルームの DO が持ち、これはその写し）
+    // 未読の数（相手から届いて、まだ読んでいないメッセージの数）
     unreadCount: integer("unread_count").notNull().default(0),
+    // どのメッセージまで読んだか（message.id。まだ何も読んでいなければ 0）
+    lastReadMessageId: integer("last_read_message_id").notNull().default(0),
     // 最後にメッセージを送った人。null ならまだメッセージがない
     lastSenderUserId: text("last_sender_user_id").references(() => user.id, {
       onDelete: "set null",

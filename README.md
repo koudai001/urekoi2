@@ -67,10 +67,10 @@ if (!res.ok) return throwApiError(res);
 
 ## チャット
 
-- 1マッチ1部屋（DO）。メッセージと既読は DO の SQLite に保存
-- 一覧の未読などは Turso の `user_match` に写す
-- 送る・読む・既読：HTTP（Worker が当事者か確かめてから DO を呼ぶ）
-- 受け取る：WebSocket（DO から届く）。Hibernation API で受け付け、やりとりがない間は DO が寝られる
+- メッセージと既読は Turso（`message`、`user_match`）に保存
+- 送る・読む・既読：HTTP
+- 受け取る：1ユーザー1つの `UserSocket` DO に、アプリを開いている間 WebSocket を1本つなぐ（Hibernation API）
+- 送る API は、保存したら2人の `UserSocket` に知らせる → それぞれのアプリに届く
 
 ## WAF
 
