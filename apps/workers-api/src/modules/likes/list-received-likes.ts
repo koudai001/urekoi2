@@ -75,7 +75,7 @@ export function listReceivedLikesRoute() {
           RAW:
             cursor === undefined
               ? undefined
-              : (t) => afterCursor(cursor, t) as SQL,
+              : (t) => afterCursor(cursor, t.createdAt, t.id) as SQL,
         },
         orderBy: { createdAt: "desc", id: "desc" },
         limit: limit + 1,
@@ -85,7 +85,7 @@ export function listReceivedLikesRoute() {
       });
 
       // limit + 1 件取った行を、今回返す行と次のカーソルに分ける
-      const { items, nextCursor } = paginate(rows, limit);
+      const { items, nextCursor } = paginate(rows, limit, (r) => r.createdAt);
 
       // 写真に、表示用の url を付ける
       const profiles = items.map(({ senderProfile: p }) => ({

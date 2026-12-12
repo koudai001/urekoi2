@@ -24,6 +24,7 @@ export default function TabsLayout() {
         name="messages"
         options={{
           title: "メッセージ",
+          headerShown: true,
           tabBarIcon: ({ color, size }) => (
             <MessageCircle color={color} size={size} />
           ),

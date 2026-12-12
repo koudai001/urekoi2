@@ -3,7 +3,8 @@ import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "../../app";
 import type { Db } from "../../db";
-import { like, match, profile, user } from "../../db/schema";
+import { like, match, user } from "../../db/schema";
+import { createUserWithProfile } from "../../test/factories";
 import { createTestApp } from "../../test/test-app";
 import { authHeaders } from "../../test/test-auth";
 
@@ -17,7 +18,7 @@ beforeEach(async () => {
   const created = await createTestApp();
   app = created.app;
   db = created.db;
-  userId = await createUserWithProfile();
+  userId = await createUserWithProfile(db, "テスト太郎", { gender: "male" });
   client = clientAs(userId);
 });
 
@@ -37,22 +38,11 @@ async function createUser() {
   return id;
 }
 
-// プロフィールのある user を作って id を返す（いいねできる相手）
-async function createUserWithProfile() {
-  const id = await createUser();
-  await db.insert(profile).values({
-    userId: id,
-    nickname: "テスト太郎",
-    gender: "male",
-    birthdate: "1990-01-01",
-    prefectureCode: 13,
-  });
-  return id;
-}
-
 describe("POST /api/likes", () => {
   it("相手がまだいいねしていない → 201、matched: false", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
 
     const res = await client.api.likes.$post({ json: { toUserId: partnerId } });
     expect(res.status).toBe(201);
@@ -66,7 +56,9 @@ describe("POST /api/likes", () => {
   });
 
   it("相手がすでにいいねしている → 201、matched: true でマッチができる", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
     await clientAs(partnerId).api.likes.$post({ json: { toUserId: userId } });
 
     const res = await client.api.likes.$post({ json: { toUserId: partnerId } });
@@ -100,7 +92,9 @@ describe("POST /api/likes", () => {
   });
 
   it("2回目のいいね → 409", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
     await client.api.likes.$post({ json: { toUserId: partnerId } });
 
     const res = await client.api.likes.$post({ json: { toUserId: partnerId } });
@@ -109,7 +103,9 @@ describe("POST /api/likes", () => {
   });
 
   it("マッチ済みの相手にもう一度いいね → 409、マッチは増えない", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
     await clientAs(partnerId).api.likes.$post({ json: { toUserId: userId } });
     await client.api.likes.$post({ json: { toUserId: partnerId } });
 
@@ -120,7 +116,9 @@ describe("POST /api/likes", () => {
   });
 
   it("同じ相手に同時に2回いいね → 片方だけ 201、もう片方は 409、いいねは1つ", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
 
     const responses = await Promise.all([
       client.api.likes.$post({ json: { toUserId: partnerId } }),
@@ -136,7 +134,9 @@ describe("POST /api/likes", () => {
   });
 
   it("お互いが同時にいいねしても、リトライで両方通り、マッチはちょうど1つ", async () => {
-    const partnerId = await createUserWithProfile();
+    const partnerId = await createUserWithProfile(db, "テスト太郎", {
+      gender: "male",
+    });
 
     const responses = await Promise.all([
       client.api.likes.$post({ json: { toUserId: partnerId } }),

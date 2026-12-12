@@ -16,6 +16,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SignupIndexRouteImport } from './routes/signup/index'
 import { Route as SignupProfileRouteImport } from './routes/signup/profile'
 import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
+import { Route as AppMessagesMatchIdRouteImport } from './routes/_app/messages/$matchId'
 import { Route as AppMyprofileIndexRouteImport } from './routes/_app/myprofile/index'
 import { Route as AppMyprofileEditRouteImport } from './routes/_app/myprofile/edit'
 import { Route as AppMyprofileSettingsRouteImport } from './routes/_app/myprofile/settings'
@@ -57,6 +58,11 @@ const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
   path: '/messages/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMessagesMatchIdRoute = AppMessagesMatchIdRouteImport.update({
+  id: '/messages/$matchId',
+  path: '/messages/$matchId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMyprofileIndexRoute = AppMyprofileIndexRouteImport.update({
   id: '/myprofile/',
   path: '/myprofile/',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRouteWithChildren
   '/signup/profile': typeof SignupProfileRoute
   '/signup/': typeof SignupIndexRoute
+  '/messages/$matchId': typeof AppMessagesMatchIdRoute
   '/myprofile/edit': typeof AppMyprofileEditRoute
   '/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/search/$id': typeof AppSearchIdRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup/profile': typeof SignupProfileRoute
   '/signup': typeof SignupIndexRoute
+  '/messages/$matchId': typeof AppMessagesMatchIdRoute
   '/myprofile/edit': typeof AppMyprofileEditRoute
   '/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/search/$id': typeof AppSearchIdRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRouteWithChildren
   '/signup/profile': typeof SignupProfileRoute
   '/signup/': typeof SignupIndexRoute
+  '/_app/messages/$matchId': typeof AppMessagesMatchIdRoute
   '/_app/myprofile/edit': typeof AppMyprofileEditRoute
   '/_app/myprofile/settings': typeof AppMyprofileSettingsRoute
   '/_app/search/$id': typeof AppSearchIdRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/signup/profile'
     | '/signup/'
+    | '/messages/$matchId'
     | '/myprofile/edit'
     | '/myprofile/settings'
     | '/search/$id'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup/profile'
     | '/signup'
+    | '/messages/$matchId'
     | '/myprofile/edit'
     | '/myprofile/settings'
     | '/search/$id'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/signup/profile'
     | '/signup/'
+    | '/_app/messages/$matchId'
     | '/_app/myprofile/edit'
     | '/_app/myprofile/settings'
     | '/_app/search/$id'
@@ -234,6 +246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMessagesIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/messages/$matchId': {
+      id: '/_app/messages/$matchId'
+      path: '/messages/$matchId'
+      fullPath: '/messages/$matchId'
+      preLoaderRoute: typeof AppMessagesMatchIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/myprofile/': {
       id: '/_app/myprofile/'
       path: '/myprofile'
@@ -280,6 +299,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppMessagesMatchIdRoute: typeof AppMessagesMatchIdRoute
   AppMyprofileEditRoute: typeof AppMyprofileEditRoute
   AppMyprofileSettingsRoute: typeof AppMyprofileSettingsRoute
   AppSearchIdRoute: typeof AppSearchIdRoute
@@ -290,6 +310,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppMessagesMatchIdRoute: AppMessagesMatchIdRoute,
   AppMyprofileEditRoute: AppMyprofileEditRoute,
   AppMyprofileSettingsRoute: AppMyprofileSettingsRoute,
   AppSearchIdRoute: AppSearchIdRoute,

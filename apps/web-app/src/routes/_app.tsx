@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, useMatches } from "@tanstack/react-router";
+import { useRealtime } from "../app/realtime/use-realtime";
 import { requireProfiledSession } from "../app/route-auth";
 import { MatchProvider } from "../entities/match";
 import { BottomBar } from "../widgets/bottom-bar";
@@ -10,6 +11,8 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
+  // ログインしている間、自分の UserSocket につなぎ、新しいメッセージを受け取る
+  useRealtime();
   // 今開いているルートのどれかが hideBottomBar なら、ボトムバーを出さない
   const hideBottomBar = useMatches({
     select: (matches) => matches.some((m) => m.staticData.hideBottomBar),

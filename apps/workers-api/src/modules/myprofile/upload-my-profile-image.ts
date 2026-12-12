@@ -82,7 +82,8 @@ export function uploadMyProfileImageRoute() {
         413,
       );
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    // Node と Workers の File の型がぶつかって arrayBuffer が見えないので、Blob として読む
+    const bytes = new Uint8Array(await (file as Blob).arrayBuffer());
     const detected = detectImageType(bytes);
     if (detected === undefined) {
       return c.json(

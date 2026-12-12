@@ -11,14 +11,34 @@
   "r2_buckets": [
     { "binding": "STORAGE", "bucket_name": "urekoi-prod", "remote": true }
   ],
+  // トークルーム。1つのマッチにつき1つ作る（中に SQLite を持つ）
+  "durable_objects": {
+    "bindings": [
+      { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
+      // ユーザーごとの WebSocket（アプリを開いている間つなぐ）
+      { "name": "USER_SOCKET", "class_name": "UserSocket" }
+    ]
+  },
+  // DO のクラスの登録。SQLite を使う DO として作る（tag は足すたびに v2, v3 と増やす）
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ChatRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["UserSocket"] }
+  ],
   "routes": [{ "pattern": "api.urekoi.com", "custom_domain": true }],
+  // シークレットの名前（値は wrangler secret put で入れる）。wrangler types の型にも使う
+  "secrets": {
+    "required": ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "BETTER_AUTH_SECRET"]
+  },
   // 本番用の環境変数（シークレットは wrangler secret で設定する）
   "vars": {
     "WEB_URL": "https://urekoi.com",
     "BETTER_AUTH_URL": "https://api.urekoi.com",
     "EMAIL_PROVIDER": "cloudflare",
     "EMAIL_FROM": "熟恋 <no-reply@urekoi.com>",
-    "IMAGE_BASE_URL": "https://img.urekoi.com"
+    "IMAGE_BASE_URL": "https://img.urekoi.com",
+    // 手元でメールを送るときの SMTP（本番は使わないので空。手元では .env の値が入る）
+    "SMTP_HOST": "",
+    "SMTP_PORT": ""
   },
   "observability": {
     "enabled": true

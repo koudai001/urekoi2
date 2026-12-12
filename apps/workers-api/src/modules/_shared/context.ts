@@ -1,15 +1,14 @@
 import type { Db } from "../../db";
-import type { WorkerEnv } from "../../worker-env";
 import type { Auth } from "./auth";
 
-/** Hono 変数。 */
+/** Hono 変数。Bindings は wrangler types が作る Env。 */
 export type AppEnv = {
-  Bindings: WorkerEnv;
+  Bindings: Env;
   Variables: { db: Db; auth: Auth };
 };
 
 /** requireAuth を通ったあとの Hono 変数。 */
 export type AuthedEnv = {
-  Bindings: WorkerEnv;
+  Bindings: Env;
   Variables: AppEnv["Variables"] & { userId: string };
 };

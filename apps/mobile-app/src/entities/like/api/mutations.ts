@@ -39,6 +39,8 @@ export function useSendLike(profileId: number) {
       // 一覧に戻ったとき、いいねした人が消えているようにする
       void queryClient.invalidateQueries({ queryKey: queryKeys.search });
       void queryClient.invalidateQueries({ queryKey: queryKeys.receivedLikes });
+      // マッチしたら、メッセージの一覧に出るようにする
+      void queryClient.invalidateQueries({ queryKey: queryKeys.matches });
     },
   });
 }

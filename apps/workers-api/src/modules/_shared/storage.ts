@@ -1,5 +1,3 @@
-import type { R2Bucket } from "@cloudflare/workers-types";
-
 // 同じキーの中身は書き換えないので、CDN とブラウザに1年キャッシュさせる
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 

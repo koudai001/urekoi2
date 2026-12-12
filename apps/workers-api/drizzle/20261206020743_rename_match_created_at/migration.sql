@@ -1,0 +1,1 @@
+ALTER TABLE `match` RENAME COLUMN `matched_at` TO `created_at`;

@@ -4,12 +4,11 @@ import { createApp } from "./app";
 import { configFromBindings } from "./config";
 import { createDb } from "./db";
 import { createAuth } from "./modules/_shared/auth";
-import type { WorkerEnv } from "./worker-env";
 
 type AppInstance = ReturnType<typeof createApp>;
 let cachedApp: AppInstance | undefined;
 
-function getApp(env: WorkerEnv): AppInstance {
+function getApp(env: Env): AppInstance {
   if (cachedApp !== undefined) {
     return cachedApp;
   }
@@ -22,9 +21,13 @@ function getApp(env: WorkerEnv): AppInstance {
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     return getApp(env).fetch(request, env, ctx);
   },
 };
 
 export type { AppType } from "./app";
+// トークルームの DO（wrangler.jsonc の durable_objects で使う）
+export { ChatRoom } from "./durable-objects/chat-room/chat-room";
+// ユーザーごとの WebSocket の DO（wrangler.jsonc の durable_objects で使う）
+export { UserSocket } from "./durable-objects/user-socket/user-socket";

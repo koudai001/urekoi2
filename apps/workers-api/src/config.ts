@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { WorkerEnv } from "./worker-env";
 
 /** アプリ設定。Workers の env を検証して詰め替える。 */
 export interface AppConfig {
@@ -18,7 +17,7 @@ const BindingsSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(1),
 });
 
-export function configFromBindings(env: WorkerEnv): AppConfig {
+export function configFromBindings(env: Env): AppConfig {
   const parsed = BindingsSchema.parse(env);
   return {
     webUrl: parsed.WEB_URL,

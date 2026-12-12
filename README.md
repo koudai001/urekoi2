@@ -65,6 +65,13 @@ if (!res.ok) return throwApiError(res);
 - `createApp({ config, db, auth })` にテスト用DBを渡し、APIは `c.var.db` を使う。
 - 認証は `createTestAuth()` を差し込み、`authHeaders(userId)` でユーザーを指定する。
 
+## チャット
+
+- メッセージと既読は Turso（`message`、`user_match`）に保存
+- 送る・読む・既読：HTTP
+- 受け取る：1ユーザー1つの `UserSocket` DO に、アプリを開いている間 WebSocket を1本つなぐ（Hibernation API）
+- 送る API は、保存したら2人の `UserSocket` に知らせる → それぞれのアプリに届く
+
 ## WAF
 
 - Rate limiting `otp-send-limit`：`api.urekoi.com` の `/api/auth/email-otp*` を同一IP 10秒5回超で Block（OTPメールの大量送信対策）

@@ -1,5 +1,3 @@
-import type { R2Bucket } from "@cloudflare/workers-types";
-
 type Stored = { data: Uint8Array; contentType?: string };
 
 export interface InMemoryR2Bucket extends R2Bucket {
