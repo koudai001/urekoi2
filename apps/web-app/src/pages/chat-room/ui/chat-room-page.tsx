@@ -12,7 +12,7 @@ import {
 } from "@/entities/message";
 import { Button } from "@/shared/ui/button";
 
-// トーク。メッセージを下から積み、上にスクロールしたら古いものを読み込む。開いたら既読にする
+// トーク。メッセージを下から積み、上にスクロールしたら古いものを読み込む。開いたときと、相手から届いたときに既読にする
 export function ChatRoomPage({ matchId }: { matchId: number }) {
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useSuspenseInfiniteQuery(messagesQueryOptions(matchId));
@@ -22,10 +22,13 @@ export function ChatRoomPage({ matchId }: { matchId: number }) {
   const [body, setBody] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
 
-  // 開いたら既読にする
+  // 一番新しい、相手からのメッセージ（新しい順なので、最初に見つかるもの）
+  const latestPartnerMessageId = messages.find((m) => m.from === "partner")?.id;
+
+  // 開いたとき、と、開いている間に相手のメッセージが届いたときに、既読にする
   useEffect(() => {
     markRead();
-  }, [markRead]);
+  }, [markRead, latestPartnerMessageId]);
 
   // 一番上の目印が見えたら、古いメッセージを読み込む
   useEffect(() => {
